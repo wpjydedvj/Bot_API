@@ -1,6 +1,300 @@
-import base64, zlib
-from cryptography.fernet import Fernet
-_K1="_ukHwaaEJ7VDrZUDM7C9BS"
-_K2="wBhkr1EEpmCpTZr241h64="
-_D="XF)+hK|w-tOH@QuPiI#!V`X$^Rb*FYGg@g)T2V?gc1>DhGgdHTd1r8NGEi_hbX7r8P)&9*IC)S*L{MLPOiD0OSVV7dG(~JOPghW6Mnh+DdSOLpQ*C8+a6w5_YC(2XRZDetGjCLJbu~^|HcN45W@}?-ZZc>|YC%bLMKd-zWM^eHRxMR?X+~6NH)?5UK~^(uN^xl|MQnI$Ur<arGFN(4Ur%T@MoDx+OjtKdQ)5(dF)c!BQg%jpP-bI#K~ifuYF{@^ZE;I5YEOD{N_SLvaZ*!yF<DD-FfDObQchn(csEuwZfi1HPHaYSa#wgzGjnrkQ80B>SV&kyOh|clcu7cdVKh}WFmGl=YeO`2OG<e$O>SRVF>Y;4Z$f2QX>(|JM{!m+Rb@GGNl8IzOIKlab!<#aSzmEQY;ZM0X<9-}LuO4+Fi2TWHd$y-X<1J(a(G{EaYAcmGjA|cQDk{AUpQh?bxJXMVn}OAEpc;3X)#W4azu4ZLSa}+dPp=hNmoO1Idfq)IXOdmcv5g|Fidh*Hg#lUaAa~~OGZmXb8dPqS!QW!S6O0TL~(98Rb@>=H*RG`Ol&PxXmnFCaBxgCXi7?OUuiT`csN#OWky&?F>PmNV=z{DNH#fRNkU<1M@m$BYi)5?T2pLiZDmJ8QA2iGF;IGPZ)-zASx`i5X-H5wa8yljRyH>{Epk~`HbOFDUqe%Kc}h7#OjSrVM?!Q;Yi4FoZB1WxZ%jB}Vpw`*OJ{X!R$6H?aBNO6Oi4j@IWuy4aaC$iZ*xaTNkmy$d0%T)EmJcwVohI2T3R(xd1*myVsCL#c5PH=GFo?YVKz@OYfm#*Q!z|RdUI}fK|@+sT6j}WOl)jnR$nkiM|4bWQFd}pZ*zDtL1J%6L_s!9Z*?<RF=%8}Lq$<EMN(HYa7s&5HDXd}RX9&yb9#73VPj)9c2i+TcQ;8^F;_WQLM=FKO;TZIY)Lg|WmR@Tc648DWNuDTM00CMSUGfaW<g9*K}SMsR&PpnQ#E2SH%4MPLR4x{PGNFzH+U^#SXe`2YeRHvW-wtnOm9eVLq<$<RY_KDc}h-7L~%`Vd2CBsWJE<wOjtrWSy?eiP(f~aaY15JdU-NSW^`_2ctSW>MN&>dGE#I^I8t?AdN)RHQ&VbnGD22KLr7$0R8?nAUo}H9Oh|7zZdyl5X-!aQOKoFSYB@qfSuJsOZBAiVZ8dU3Ygtq`c5F3IOIdhYFl;$kHCRP0GgC-VZbB_{Q&m(mElOrlc62pgVmEMWb68eNQAlcMaz#>UbWu)qbVxLBQ!{3FXEbv*P-bjdbUAZ!b7n0<Ojb#2RYo*pH8f3dPj^RHLqU0Na#v1nO)^<ddUG;aML1PLYjs~zdO~SzMm9GwIap+BL{)TdP)v4IEm>w-W^8OmS5jJORW?~qcyDbpc2-DnOm}WXEl+iEdN^=ZHEBg;OmKE>Vq--@b9s7mO>HqkR5^5ca7{90c0_4PdQL)AVoyyibT&6kHgtDyVNz*icv5U-S~zENcwuEUS5`<$RWNaMab++yT244=Nmy-lLRWBQQgUiDOKf#wV|sCQRAntPFnD?}LNrHCGGBL7L{~L$Oma$gFi}@AV{l_vQhIb+L3m1IOHDW}L_}6!LQX|DPG(<pR%&8uL}hSJGGtU^Wj0NDQcgBYXhJz=GEOZ+PD^7;c4>M<cSKN5X?9m%W=Ci;Z*fy}a!6`5R!l}_Vlh`~Y&T3=IdN2HXia8XdU8#Ac4=irZ8B(8N@g%aL^U;eVKH=0H)nD%UoucRZewI`Gjw=gYHKq&Wi3raG(v7PHDy6)L}^e)L~ub-VPY{(HEvH)S8YyrF>`5pX;64pW@1P<bXaF<Ge<K_S2#&xW@b(`IcqUdUqN(3EirCWO>{VVc}Qh-T6#lPb7o>@M0#*HQ%*QSR8v%PW^ZvtIAUpXXG3LGL1JleXl_qPa#L$$SW;nTH)b_ibTL>~MR7@IQA=`kI5tBvH8*EaHfdirNG)G)OfpPJRxw#NX)|$XR#-@FIB9P=cx+ZxW>8g5Q8YD0NLoR0c1T4`Q%ZA5IZkw9PfL1iW>0i!R#<pTR6%5OLS$o4S$R@#Lpf(nUrcIWXL3+ELU3|;YHu+}K{jPKcT{Y3MoCaKL349jPgP-3V|Y?GFlusDQ#p4>YItN!O>IvxICD95Uo$mBP+?J0Ni=U!Qbss1YEL#sOH^5JM>k1dW>+$Bb4X=rdUkg(FgY-HW@u7RVtO%DaxrXFR&zK+YF1@pO-eC#GA&9sMqzDeEl+wxQcg%(PDNjAH*aB9M{i40Lt1$;XKiXNUvW=oa5Z=_EiqCpZdyrDNis}!W>sr%Q+Rn)d2w)eGFnSSM?qCjEl);pPHtspRAxs*V|I5~O;b;EUq@75F=ASDa&AR+cTjkGN<n5rPHRbaHBmB1ZE-|GGeJ>yIZ|R-Y%^#ydUJ4RWl>5}W=3Q=Ut~dOPhwU{Lr-E&R8d${VlXm7Qg3c>HBd4wO>=m7a9B2FWkq&LRC7jIL}^hiVoG{>Nnvv>c~)juM>$eMPh@skOH5dGF<Liscx6LSVOT^pZ%|WfcWOdXEjdk0IZI4UW>rx&G;4J@S7b|9RA^RjWKl9PO+-;&azaI9abh+wMoKbdVmNwQdSYQuI4yHTaBo_7c~)d}L@-utdN*2iIY&22XLo9AaY1BBa!*cVZEHeRW@AS+S#B^jXe~2qIb>^aUsXwCWNLP5Q)D$xVo-TnVQWS<GG|0tY;kflPGv$iN=0{OaZ6=)M`UhVHE2gpX?HeGUs`8uK~`;7Hb_EsK}1GTWMpqjH&|nDT6lDJSw(ejVrgPGcR_MDMNczCN=kBYG;LI3ZcHtCH&J&|MPheSc{EQqSWswnbaic3Qh9eYN?Ju?Ok^`eXh}FwQE@p?a6)J~aC3H2QC~SoXJ1%Ka7Ax2byZ4oOh!{PN=8ObX-P6{N;z;rNm(~ZY<NvEMPe;zWNA`aZ&gM&cr#&UXiZmlcSTM%N@i|(adUW2R919HH)wT8MKm>aQ)h5gOGk8Ja(ZD+P&rg#MM6hMOH+DqL|IB~S1mLxLSuM1Ph>+_PETiUWNb}UN@_@OT2XdMVN`i;PewFOH#kU5Mld-zPI+u$Q!;2tEmAW`X;Ef!Rx&wBPBcYLFfvg`Mr=k=WLQErQ%Q1ab1-vmQBGE5VstQRUsz^sbT?#ia#ut}cS=`kS$9}ccX(NNL~k)hMO8yzYb{4eEiFkkGIum|VqtYQPI5wZIc`i^L~k=vMPyY~L`!*2HhE1;YC~^XVM1hLZ8I%JQ#C~}K{H2TY-Tf7cwcWzO-XTDG;LyMT0(esdNF!ZHZe0+ZEsRUYF2c3Z*EjVRd0AWdP7BPOHpHPQCD&@XK-RUSb1q=baypKUvOD1SVVX>XhwEdWjI$-Z*5v;QBO!PGG=jbSyEavbyRj%PETWVNM>?PVKYNUYi&+#Gi_OVId5r7T3A6*WJp9scQ-gsb#-|$PHjy_MOs=~R7priOmS9nOL}^2bz?JiPH0hLbZ1{*bz?>`GDd4mX;^1iX*En_Lsv#cXi`m5ICEA~H%D-8WHMA%IAKt9c1~n4HbO*gMs`Y9V_9rCWI1FwS2r?YP-jL#IWbo?aaML%cQQC-b9gpvRC9Vsc~5a#LwZ$Fa!q=3ZB#~dMPhnpOGz>@WHnl1T1QhtM`U+Hcy)F&Pg7VyOL=cXW>al2R%JtHLsv*uQ#ouiF)}nmZZ=0~MNBq$cxy8?Np?wUS#eiKW-wA#SY%jBQ*$(Nc6E4VGG{k*UuHF5L|IEvc}#O`IYn?WSTi?jQ8ZI)QEy0XSwd2IY;#CwYc@++V@Y;dV@^*rQg~8KZgq7^Ggn1=NNY`QX=znUWlL3cXHQTtb51Q;QgLigS8i)%MnX|TGfXm3Zdy!aNpN>{G*eMcc122PZ8>6cbY)giSyDlDbx&$YYE*DXS~*#AXfSSPG-fR{MsZMWF?exkPBSx5d2Vt<P;YutNHS4cW@%V@NO^HWOK~wuQZ#pBPE~krZE$CHNJ3F)Lu^`1G*xSMF<)Y2Hds<uS~N{lZE9aJN>5sCMo(8*Hd#StL`N`Da&<&WP<LWfP)15octJQxL_}zDOg4CQYe{u*c3NL{MM!WmLtkZcbaquwMQKq?Eix@PQ*~=tGfZ@BEo)15cymZ?GDLV<NN+STb4Pbjcw<*+XGcbDFfuhwSw~_mVliuPQE^l^S4Tl@Z*((Ma92)ZM^9rdS58-BS2;vCYe9E;EonqBO+sT!WI<JKP-!woWmz>sbUAi7Mmc6!WJ*v*bV+7<O-4dfG;C{4a940nQZQI+QF=8sS8`uhMOZCua4|4#c~w<MH#b)_F?D)QS9W?=SxHQ2XL)KuQgwNFPfa#)NO)#wR&#VrLsU0UVL~!%S20CNFg8nXZ%SiiSz$?ST5&l`c|kEnY(Yy+Ffw;EGEXyNHA^%?L|AP_Q7}bBH8?nRd247nYC|wqGizovQDt*%HdT2+QZ!*mPBc+TQD;~}L~ct=YH(0`F;hu4X*5h(YEDgBLuEH)Qc+Z2RZ?hSS20&#S7mrDVpBzJQ*<zHSTIsCXL?y-L1;>EHaB%nb8A>IY<g~4ZC`eIa$iwVFmz5sb9rb)dTwr0T2gaFct&4gb82LEc1cV(S2$Q$QB*}#QdLQIYf&v!Lv(Iha5;HyW@AoNOE+{+PhmAkK}Tmod0#SFayCsdQBhDuIA2C$RyJiZYE)@KXJ1oaT6jfcT4r}jT5wcHOm0GVa%Nw8baFybIdphLQZipmYC>!@Mqg?$Zf9h0Zb)!Kctlk=WkPpGYgt)gXjor3M0#IiVlziIVNY#odT>=?LO5r6LoG6Kd30e&cQaURNlZC;HD6S7GD&DLQeSX&QdTuea4}CcH(zo?MRsC$byYTRN^?XvO>!|pcxpE|H8e(RPeW>Cc}ZwfO>#J9F*sN_a&uxcOEy+`VR~gycveVCK}~i>cWy;_RA^ROQfX;pY)5rBW;a-QM^|+)H!((bH92QyUo%QGN>E33RWw;xbxk&DWJ_*TGDc}_HBDDSS9xz!Y*aXOMMFncad2O2Np>_?SbAb`Fj#G4O)^JPF*161S#(1&XH;ZMOGa)-YBV=WbYn+JVN!BNb~iRHQFd-xZ(3tPSV&}4GC_JxVtQ<3W?ynoX=y}AR&O?WIBqmVI8u2`Q$%J-T5LsdX>3kZWLH;1XEsuDVRUCrWO7<kW@s=qXGwQUPB(WgL^dr=X-;iTZgy&DYC>aoFfdg#H$-Z1Z%R{FYGg@kZ7no#P)kEGadmoHXmL(sY)x}eIWlcQWMNTqMl^JKUv+0>Eo^0TLN!@+XKh+AWHoGTS#?2TIAwZ6W;9`BRarzaYcN)FWO+ktPeN-^G&4(1PfAC3Rc&iDXIFP-ZA?u#MsspELNrHZdT~`oNkKDYdP`(9Hf35*QfGBRZA&muX-sx*L~d|%QE4zzO=fXHQ#NokGIe(~QFV7`cwtO2d08?}Oju80RAYKsF*a;uY)&^{H#J9CO?720Q8Z~bQ9(^lHepg)Xiai=b4Yn-F=RnfPeN{3cVS6zPd0B_Q)yXcOfxhzXE=9HHZ);WbvJNCb2M&uL2GJhT60TZPf%7wF)=|}P&jQ^VmUH&G*og#QZr0Ka(8Y~c5`b^M=~>Ia$!b8bYDm`M`U7CL|Jq+d0BHob8RhWG-P8(Gj&rmS}j#HFhXi$GIKdtW;SXtN@zh$aC&fTW>-l#Z9!I5Wm92FL^fD0YeI8nGIvC7R(UaGI72l@HbH7tO*L+4a$jLaRc2L6IdV`@acV|JYh-d&aW!H^PB27vX?i(&Hg{`iV{%YLS#C-)a#S%iN>Fk+OGHX;c6L)#c28+jdP!F|bxvV$c1urGc5qBHLu@p9LUcAtc2jmnIY}*7Wll9hc4A9zL3L$BNp)dUOGGwVWp-L-O+s%<FmO3@cu;v^NI`mYXjMr|P;q55Hg7~iXI5)pQ+Q;0Qd3NELSuSTWp_nZW^PbJY)UsrWMyW0FgS2<LQrN{Sz2LnbV7AjbwN%!LrPdpO*L*!VNp1AQ$t!(Wk+>iYf)uMH8g5SXK7PuF;h})K}Km$V`*qjW@|!3RdPW}cyLuMP&HC&WNJl6a$0&rOEz*iSZqZwRBmcRW_52yO))}xGh<aVQDbmXa$_|^IZaV;Lr!F5VJ&z{a(ZcRVKr<{UvNlLdRBNycrj*WVn$>&HAZ<!L{M)^N>o^FFg8Y1L{@BAR5D69UsGsxb#zxrLuh1Ld1^>vW?6GgZAnQqL1}SmMMO?iXgPOTM>%?5G--Nxc~WXHV>wqXX;FGaIB#WNO?YcgL|IaIM`l=WYfor%M`LMhZ&yZPSz3B+NG)1#Olx;DUt(xjQ$u<*LN+x`G(u~1F+p@mVo_96HfT3wMNegNP&qA0HfL^1cz9t!YFbK5Mr(L<PD4>>M^si~K~GmvR8m%UOGa^WV=zH=dRS3HaCur-YGz|tLrF+bUr0}5P)JKKS$9WYNNZ7IbTd*@Hd9JBazjc@Qf*>wcV<UPQDazQN^fgyICX6}LQ8pKa!64)I8kgzYe-o}M@xE0G%`<aI807&YF|@xNJL*_X+?KMFl$#%OHV{%R!l-;HaK=_PdHLBZ8l1IMKxt^cwb97G&L<xQAaXTP*izxL^elgH&a$uY*$Z7Wm0cpXH0rEQc87AL3MO!XkvFwXEj4oT2xI&Sb1(rX;DvNc27=CGi69|SavfobuwvscXw)XV^M2WK~QsSL19L8Eka6lT1-Mqb8uleUu-sONM&wiPGdKCX=FueHf1zoVPZKgRaZ1(Wnp4pbu>9KW=C>kR&h{gRY7$`PjF=|XGBXgP*Gn?I8}N>ac^}@HdZr6XHQ32RCR87Uv@D@IY(|xW?wURIZt#!VQOe>ZE|I5ac*`?OjC1LIYUrOS6OCrLw7e=I5BTCPewIwNJwl?Lsd{=S4>4zZ(%}dS5-tuS$a8TZeKJ#"
-exec(compile(zlib.decompress(Fernet((_K1+_K2).encode()).decrypt(base64.b85decode(_D))).decode(), "main", "exec"))
+import itertools
+import json
+import secrets
+import sqlite3
+import threading
+
+import httpx
+import uvicorn
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.responses import JSONResponse
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram.ext import Application, CallbackQueryHandler, CommandHandler, ContextTypes, MessageHandler, filters
+
+from config import ADMIN_ID, BOT_TOKEN
+try:
+    from config import PUBLIC_BASE_URL
+except ImportError:
+    PUBLIC_BASE_URL = "http://78.154.103.47:12517"
+if not PUBLIC_BASE_URL or "سرور" in str(PUBLIC_BASE_URL) or "example" in str(PUBLIC_BASE_URL):
+    PUBLIC_BASE_URL = "http://78.154.103.47:12517"
+try:
+    from config import SERVER_PORT
+except ImportError:
+    SERVER_PORT = 12517
+
+DB = "gateway.db"
+_counter = itertools.count()
+_client = httpx.AsyncClient(timeout=180)
+api = FastAPI(title="Model Hub")
+
+
+def db():
+    conn = sqlite3.connect(DB)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    with db() as conn:
+        conn.execute("CREATE TABLE IF NOT EXISTS providers(id INTEGER PRIMARY KEY, name TEXT, base_url TEXT, api_key TEXT, models TEXT)")
+        conn.execute("CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT)")
+        row = conn.execute("SELECT value FROM settings WHERE key='master_key'").fetchone()
+        if not row:
+            conn.execute("INSERT INTO settings VALUES('master_key', ?)", ("sk-logix-" + secrets.token_urlsafe(24),))
+
+
+def master_key():
+    with db() as conn:
+        return conn.execute("SELECT value FROM settings WHERE key='master_key'").fetchone()[0]
+
+
+def providers():
+    with db() as conn:
+        return [dict(r) for r in conn.execute("SELECT * FROM providers ORDER BY id")]
+
+
+def _price_value(pricing, *keys):
+    for key in keys:
+        if key in pricing and pricing[key] not in (None, ""):
+            try:
+                return float(str(pricing[key]).replace("$", "").strip())
+            except ValueError:
+                return None
+    return None
+
+
+def is_free_model(item):
+    """مدل فقط وقتی رایگان حساب می‌شود که قیمتش واقعاً صفر باشد.
+
+    اسمِ دارای free به‌تنهایی کافی نیست: بعضی سایت‌ها (مثل PiRouter)
+    مدل‌های free قدیمی را با قیمت پولی در فهرست نگه می‌دارند و تست
+    موفقِ آن‌ها یعنی از موجودی کاربر کم شده است. فقط وقتی سایت هیچ
+    اطلاع قیمت نمی‌دهد، برچسب free در اسم مدل ملاک می‌شود.
+    """
+    model_id = str(item.get("id", "")).lower()
+    if not model_id:
+        return False
+    pricing = item.get("pricing") or {}
+    if isinstance(pricing, dict) and pricing:
+        prompt = _price_value(pricing, "prompt", "input", "input_price")
+        completion = _price_value(pricing, "completion", "output", "output_price")
+        if prompt is not None and completion is not None:
+            return prompt == 0 and completion == 0
+        if prompt is not None or completion is not None:
+            # قیمت ناقص: فقط صفرِ قطعیِ هر دو طرف رایگان است
+            return False
+    if item.get("free") is True or item.get("is_free") is True:
+        return True
+    return model_id.endswith((":free", "-free", "/free")) or ":free" in model_id
+
+
+def check_key(authorization):
+    if not authorization or authorization.removeprefix("Bearer ").strip() != master_key():
+        raise HTTPException(401, "کلید API اشتباه است")
+
+
+@api.get("/v1/models")
+async def models(authorization: str | None = Header(None)):
+    check_key(authorization)
+    data = []
+    for p in providers():
+        for m in json.loads(p["models"] or "[]"):
+            data.append({"id": m, "object": "model", "owned_by": p["name"]})
+    return {"object": "list", "data": data}
+
+
+@api.post("/v1/chat/completions")
+async def chat(request: Request, authorization: str | None = Header(None)):
+    check_key(authorization)
+    body = await request.json()
+    model = body.get("model", "")
+    pool = [p for p in providers() if model in json.loads(p["models"] or "[]")] or providers()
+    if pool:
+        start = next(_counter) % len(pool)
+        pool = pool[start:] + pool[:start]
+    last = "سایتی اضافه نشده است"
+    for p in pool:
+        try:
+            resp = await _client.post(
+                p["base_url"].rstrip("/") + "/chat/completions",
+                json=body,
+                headers={"Authorization": f"Bearer {p['api_key']}"},
+            )
+            if resp.status_code == 200:
+                data = resp.json()
+                data["gateway_provider"] = p["name"]
+                return JSONResponse(data)
+            last = f"{p['name']}: خطای {resp.status_code}"
+        except Exception as exc:
+            last = f"{p['name']}: {exc}"
+    raise HTTPException(502, last)
+
+
+def btn(text, data, style="primary"):
+    return InlineKeyboardButton(text, callback_data=data, style=style)
+
+
+def menu():
+    return InlineKeyboardMarkup([
+        [btn("⭐ افزودن سایت", "add", "success"), btn("🌐 سایت‌های من", "list", "primary")],
+        [btn("🔑 کلید و آدرس من", "mykey", "success")],
+        [btn("🩺 تست سایت‌ها", "test", "success"), btn("📊 آمار مصرف", "stats", "primary")],
+        [btn("🆓 مدل رایگان جدید", "refresh_free", "success"), btn("🗑️ حذف سایت", "delete", "danger")],
+        [btn("🔄 کلید جدید", "newkey", "danger")],
+    ])
+
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id != ADMIN_ID:
+        return
+    await update.effective_message.reply_text(
+        "🔀 مرکز مدل‌ها\n━━━━━━━━━━━━━━\nهمه API سایت‌ها را اینجا بده؛ یک آدرس پایه و یک کلید API ترکیبی تحویل بگیر.",
+        reply_markup=menu(),
+    )
+
+
+async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    q = update.callback_query
+    await q.answer()
+    if q.data == "add":
+        context.user_data["flow"] = {"step": "base"}
+        await q.edit_message_text("🌐 آدرس پایه سایت را بفرست؛ مثلاً https://api.example.com/v1")
+    elif q.data == "list":
+        rows = providers()
+        text = "🌐 سایت‌های من\n━━━━━━━━━━━━━━\n" + ("\n".join(f"• {p['name']}\n  {p['base_url']}\n  مدل‌ها: {', '.join(json.loads(p['models'] or '[]'))}" for p in rows) or "هنوز سایتی اضافه نشده است.")
+        await q.edit_message_text(text, reply_markup=menu())
+    elif q.data == "delete":
+        rows = providers()
+        if not rows:
+            await q.edit_message_text("سایتی برای حذف نیست.", reply_markup=menu())
+        else:
+            kb = InlineKeyboardMarkup([[btn(f"🗑️ {r['name']}", f"del:{r['id']}", "danger")] for r in rows])
+            await q.edit_message_text("کدام سایت حذف شود؟", reply_markup=kb)
+    elif q.data.startswith("del:"):
+        with db() as conn:
+            conn.execute("DELETE FROM providers WHERE id=?", (int(q.data.split(":")[1]),))
+        await q.edit_message_text("✅ سایت حذف شد.", reply_markup=menu())
+    elif q.data == "test":
+        lines = ["🩺 تست سایت‌ها", "━━━━━━━━━━━━━━"]
+        for prov in providers():
+            try:
+                async with httpx.AsyncClient(timeout=20) as client:
+                    resp = await client.get(prov["base_url"] + "/models", headers={"Authorization": f"Bearer {prov['api_key']}"})
+                lines.append(f"{'🟢' if resp.status_code == 200 else '🔴'} {prov['name']}: {resp.status_code}")
+            except Exception:
+                lines.append(f"🔴 {prov['name']}: پاسخ نداد")
+        await q.edit_message_text("\n".join(lines) or "سایتی نیست.", reply_markup=menu())
+    elif q.data == "stats":
+        await q.edit_message_text(f"📊 آمار مصرف\n━━━━━━━━━━━━━━\n🌐 سایت‌ها: {len(providers())}\n🤖 مدل‌ها: {sum(len(json.loads(p['models'] or '[]')) for p in providers())}", reply_markup=menu())
+    elif q.data == "refresh_free":
+        await q.edit_message_text("🆓 برای پیدا کردن مدل رایگان جدید، سایت را دوباره از «⭐ افزودن سایت» اضافه کن تا فهرست تازه گرفته شود.", reply_markup=menu())
+    elif q.data == "mykey":
+        await q.edit_message_text(
+            f"🔑 مشخصات ترکیبی تو\n━━━━━━━━━━━━━━\nروی هر کدام بزن تا کپی شود:\n\n🌐 آدرس پایه:\n`{PUBLIC_BASE_URL.rstrip('/')}/v1`\n\n🔑 کلید API:\n`{master_key()}`\n\n⚠️ این کلید را به کسی نده.",
+            parse_mode="Markdown",
+            reply_markup=menu(),
+        )
+    elif q.data == "newkey":
+        key = "sk-logix-" + secrets.token_urlsafe(24)
+        with db() as conn:
+            conn.execute("UPDATE settings SET value=? WHERE key='master_key'", (key,))
+        await q.edit_message_text(f"🔄 کلید جدید ساخته شد\n━━━━━━━━━━━━━━\n🔑 {key}", reply_markup=menu())
+
+
+async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if update.effective_user.id != ADMIN_ID:
+        return
+    flow = context.user_data.get("flow")
+    if not flow:
+        await start(update, context)
+        return
+    text = update.effective_message.text.strip()
+    step = flow["step"]
+    if step == "base":
+        from urllib.parse import urlparse
+        flow["name"] = urlparse(text if "://" in text else "https://" + text).hostname or "سایت"
+        base = text.strip().rstrip("/")
+        if "://" not in base:
+            base = "https://" + base
+        if base.endswith("/chat/completions"):
+            base = base[: -len("/chat/completions")]
+        from urllib.parse import urlparse as _up
+        if _up(base).path in ("", "/"):
+            base += "/v1"
+        flow.update(base_url=base, step="key")
+        await update.effective_message.reply_text("🔑 کلید API سایت را بفرست. پیامت بلافاصله پاک می‌شود.")
+    elif step == "key":
+        try:
+            await update.effective_message.delete()
+        except Exception:
+            pass
+        flow["api_key"] = text
+        await update.effective_message.reply_text("🔍 دارم مدل‌های رایگان سایت را پیدا و تست می‌کنم…")
+        free_models = []
+        try:
+            async with httpx.AsyncClient(timeout=60) as client:
+                resp = await client.get(flow["base_url"] + "/models", headers={"Authorization": f"Bearer {text}"})
+                print("MODELS CHECK", flow["base_url"], resp.status_code, flush=True)
+                items = resp.json().get("data", []) if resp.status_code == 200 else []
+                print("MODELS TOTAL", len(items), flush=True)
+                candidates = [str(item.get("id")) for item in items if is_free_model(item)]
+                for model_id in candidates[:20]:
+                    try:
+                        test = await client.post(
+                            flow["base_url"] + "/chat/completions",
+                            json={"model": model_id, "messages": [{"role": "user", "content": "سلام"}], "max_tokens": 16},
+                            headers={"Authorization": f"Bearer {text}"},
+                            timeout=30,
+                        )
+                        print("MODEL TEST", model_id, test.status_code, flush=True)
+                        if test.status_code == 200:
+                            free_models.append(model_id)
+                    except Exception as exc:
+                        print("MODEL TEST ERROR", model_id, exc, flush=True)
+        except Exception:
+            free_models = []
+        if free_models:
+            with db() as conn:
+                conn.execute(
+                    "INSERT INTO providers(name, base_url, api_key, models) VALUES(?,?,?,?)",
+                    (flow["name"], flow["base_url"], text, json.dumps(free_models)),
+                )
+            context.user_data.pop("flow", None)
+            await update.effective_message.reply_text(
+                "✅ مدل‌های رایگان تست و انتخاب شدند\n━━━━━━━━━━━━━━\n" + "\n".join(f"🆓 {m}" for m in free_models) + "\n\nفقط مدل‌هایی ماندند که واقعاً جواب دادند.",
+                reply_markup=menu(),
+            )
+            return
+        flow["step"] = "models"
+        await update.effective_message.reply_text("🤖 مدل رایگانی پیدا نشد؛ اسم مدل‌ها را با کاما بفرست یا «لغو» بنویس.")
+    elif step == "models":
+        models = [m.strip() for m in text.replace("،", ",").split(",") if m.strip()]
+        with db() as conn:
+            conn.execute(
+                "INSERT INTO providers(name, base_url, api_key, models) VALUES(?,?,?,?)",
+                (flow["name"], flow["base_url"], flow["api_key"], json.dumps(models)),
+            )
+        context.user_data.pop("flow", None)
+        await update.effective_message.reply_text(
+            f"✅ سایت {flow['name']} اضافه شد\n━━━━━━━━━━━━━━\nحالا از دکمه «🔑 کلید و آدرس من» کلید ترکیبی‌ات را بگیر.",
+            reply_markup=menu(),
+        )
+
+
+def main():
+    print("🌐 مرکز مدل‌ها روشن شد | سایت:", PUBLIC_BASE_URL, "| پورت:", SERVER_PORT, flush=True)
+    init_db()
+    threading.Thread(
+        target=lambda: uvicorn.run(api, host="0.0.0.0", port=SERVER_PORT, log_level="warning"),
+        daemon=True,
+    ).start()
+    app = Application.builder().token(BOT_TOKEN).build()
+    app.add_handler(CommandHandler("start", start))
+    app.add_handler(CallbackQueryHandler(on_callback))
+    app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
+    app.run_polling(drop_pending_updates=True)
+
+
+if __name__ == "__main__":
+    main()
