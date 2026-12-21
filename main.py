@@ -532,13 +532,19 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if flow.get("items"):
             flow["step"] = "pick"
             flow["all_ids"] = [str(i.get("id")) for i in flow["items"] if isinstance(i, dict)]
+            def _emoji_num(n):
+                if n == 10:
+                    return "🔟"
+                return "".join(d + "️⃣" for d in str(n))
             groups = {}
             for idx, item in enumerate(flow["items"], 1):
-                brand = str(item.get("owned_by") or item.get("provider") or str(item.get("id","")).split("/")[0].split("-")[0] or "دیگر")
-                groups.setdefault(brand, []).append(f"{idx} _ {item.get('id')}")
-            text_out = "📋 فهرست مدل‌های سایت\n━━━━━━━━━━━━━━\nاز سایت چک کن و شماره مدل‌ها را بفرست؛ مثلاً 1 3 5\n"
-            for brand, lines in groups.items():
-                text_out += f"\n🏢 {brand}\n" + "\n".join(lines) + "\n"
+                brand = str(item.get("id","")).split("/")[0] if "/" in str(item.get("id","")) else str(item.get("owned_by") or "دیگر")
+                groups.setdefault(brand, []).append(f'{_emoji_num(idx)} "{item.get(chr(105)+chr(100))}"')
+            text_out = "📋 فهرست مدل‌های سایت\n━━━━━━━━━━━━━━━━━━\n\n🔎 از طریق سایت مدل‌های موردنظر خود را بررسی کنید و شماره آن‌ها را ارسال کنید.\n\n📝 مثال: \"1 3 5\"\n\n"
+            text_out += f"🏢 {flow['name'].upper()}\n━━━━━━━━━━━━━━━━━━\n\n"
+            text_out += "\n\n".join("\n".join(lines) for lines in groups.values())
+            fa = str(len(flow["all_ids"])).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+            text_out += f"\n\n━━━━━━━━━━━━━━━━━━\n📌 تعداد کل مدل‌ها: {fa} مدل"
             for i in range(0, len(text_out), 3500):
                 await update.effective_message.reply_text(text_out[i:i+3500])
             return
