@@ -24,6 +24,12 @@ except ImportError:
     SERVER_PORT = 12517
 
 DB = "gateway.db"
+BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+
+
+def provider_headers(api_key):
+    # بعضی سایت‌ها (مثل apinex) درخواست بدون هدر مرورگر را با Cloudflare رد می‌کنند
+    return {"Authorization": f"Bearer {api_key}", "User-Agent": BROWSER_UA, "Accept": "application/json"}
 _counter = itertools.count()
 _client = httpx.AsyncClient(timeout=180)
 api = FastAPI(title="Model Hub")
@@ -77,16 +83,24 @@ def is_free_model(item):
         return False
     pricing = item.get("pricing") or {}
     if isinstance(pricing, dict) and pricing:
-        prompt = _price_value(pricing, "prompt", "input", "input_price")
-        completion = _price_value(pricing, "completion", "output", "output_price")
+        prompt = _price_value(pricing, "prompt", "input", "input_price", "dollarsPer1M")
+        completion = _price_value(pricing, "completion", "output", "output_price", "outputDollarsPer1M")
         if prompt is not None and completion is not None:
             return prompt == 0 and completion == 0
         if prompt is not None or completion is not None:
             # قیمت ناقص: فقط صفرِ قطعیِ هر دو طرف رایگان است
             return False
-    if item.get("free") is True or item.get("is_free") is True:
+    # قیمت‌های صفرِ تخت (مثل فهرست عمومی apinex) هم ملاک‌اند
+    flat_in = _price_value(item, "dollarsPer1M", "input_price")
+    flat_out = _price_value(item, "outputDollarsPer1M", "output_price")
+    if flat_in is not None and flat_out is not None:
+        return flat_in == 0 and flat_out == 0
+    if item.get("free") is True or item.get("is_free") is True or item.get("allowFree") is True:
         return True
-    return model_id.endswith((":free", "-free", "/free")) or ":free" in model_id
+    if str(item.get("provider", "")).lower() == "free" or str(item.get("category", "")).lower() == "free":
+        return True
+    # apinex مدل رایگان را با پیشوند free/ نشان می‌دهد، نه پسوند
+    return model_id.startswith("free/") or model_id.endswith((":free", "-free", "/free")) or ":free" in model_id
 
 
 def check_key(authorization):
@@ -119,7 +133,7 @@ async def chat(request: Request, authorization: str | None = Header(None)):
             resp = await _client.post(
                 p["base_url"].rstrip("/") + "/chat/completions",
                 json=body,
-                headers={"Authorization": f"Bearer {p['api_key']}"},
+                headers=provider_headers(p["api_key"]),
             )
             if resp.status_code == 200:
                 data = resp.json()
@@ -180,7 +194,7 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         for prov in providers():
             try:
                 async with httpx.AsyncClient(timeout=20) as client:
-                    resp = await client.get(prov["base_url"] + "/models", headers={"Authorization": f"Bearer {prov['api_key']}"})
+                    resp = await client.get(prov["base_url"] + "/models", headers=provider_headers(prov["api_key"]))
                 lines.append(f"{'🟢' if resp.status_code == 200 else '🔴'} {prov['name']}: {resp.status_code}")
             except Exception:
                 lines.append(f"🔴 {prov['name']}: پاسخ نداد")
@@ -210,6 +224,10 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await start(update, context)
         return
     text = update.effective_message.text.strip()
+    if text in ("لغو", "cancel", "/cancel"):
+        context.user_data.pop("flow", None)
+        await update.effective_message.reply_text("لغو شد.", reply_markup=menu())
+        return
     step = flow["step"]
     if step == "base":
         from urllib.parse import urlparse
@@ -232,27 +250,58 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         flow["api_key"] = text
         await update.effective_message.reply_text("🔍 دارم مدل‌های رایگان سایت را پیدا و تست می‌کنم…")
         free_models = []
+        diag = ""
         try:
             async with httpx.AsyncClient(timeout=60) as client:
-                resp = await client.get(flow["base_url"] + "/models", headers={"Authorization": f"Bearer {text}", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36", "Accept": "application/json"})
+                resp = await client.get(flow["base_url"] + "/models", headers=provider_headers(text))
                 print("MODELS CHECK", flow["base_url"], resp.status_code, flush=True)
-                items = resp.json().get("data", []) if resp.status_code == 200 else []
-                print("MODELS TOTAL", len(items), flush=True)
-                candidates = [str(item.get("id")) for item in items if is_free_model(item)]
-                for model_id in candidates[:20]:
-                    try:
-                        test = await client.post(
-                            flow["base_url"] + "/chat/completions",
-                            json={"model": model_id, "messages": [{"role": "user", "content": "سلام"}], "max_tokens": 16},
-                            headers={"Authorization": f"Bearer {text}", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"},
-                            timeout=30,
-                        )
-                        print("MODEL TEST", model_id, test.status_code, flush=True)
-                        if test.status_code == 200:
-                            free_models.append(model_id)
-                    except Exception as exc:
-                        print("MODEL TEST ERROR", model_id, exc, flush=True)
-        except Exception:
+                items = []
+                if resp.status_code == 200:
+                    payload = resp.json()
+                    items = payload.get("data") or payload.get("models") or []
+                else:
+                    diag = f"فهرست مدل‌های سایت جواب {resp.status_code} داد"
+                    print("MODELS BODY", resp.text[:200], flush=True)
+                candidates = [str(item.get("id")) for item in items if isinstance(item, dict) and is_free_model(item)]
+                # apinex: فهرست عمومی مدل‌ها بدون کلید در دسترس است و مدل رایگان free/ دارد
+                if not candidates and "apinex.bond" in flow["base_url"]:
+                    pub = await client.get("https://apinex.bond/api/public/models", headers={"User-Agent": BROWSER_UA, "Accept": "application/json"})
+                    print("APINEX PUBLIC MODELS", pub.status_code, flush=True)
+                    if pub.status_code == 200:
+                        pub_items = pub.json().get("models", [])
+                        candidates = [str(i["id"]) for i in pub_items if is_free_model(i) and i.get("health", "live") == "live"]
+                        if candidates:
+                            diag = ""
+                print("FREE CANDIDATES", len(candidates), candidates[:5], flush=True)
+                if candidates and not diag:
+                    # تست نمونه‌ای: تست همه مدل‌ها به محدودیت درخواست سایت می‌خورد؛
+                    # قیمت صفرِ همه از فهرست سایت ثابت شده و جواب‌دادن نمونه یعنی کلید و حساب فعال است
+                    tested_ok = 0
+                    last_status = None
+                    for model_id in candidates[:5]:
+                        try:
+                            test = await client.post(
+                                flow["base_url"] + "/chat/completions",
+                                json={"model": model_id, "messages": [{"role": "user", "content": "سلام"}], "max_tokens": 16},
+                                headers=provider_headers(text),
+                                timeout=30,
+                            )
+                            print("MODEL TEST", model_id, test.status_code, flush=True)
+                            last_status = test.status_code
+                            if test.status_code == 200:
+                                tested_ok += 1
+                                break
+                        except Exception as exc:
+                            print("MODEL TEST ERROR", model_id, exc, flush=True)
+                    if tested_ok:
+                        free_models = candidates
+                    else:
+                        diag = f"{len(candidates)} مدل رایگان پیدا شد ولی تستشان جواب {last_status} داد؛ یعنی کلید، فعال‌بودن حساب رایگان سایت، یا مسدودشدن سرور توسط سایت مشکل دارد"
+                elif not candidates and not diag:
+                    diag = f"سایت {len(items)} مدل دارد ولی هیچ‌کدام رایگانِ قیمت‌صفر نیستند"
+        except Exception as exc:
+            print("MODELS ERROR", exc, flush=True)
+            diag = "اتصال به سایت برقرار نشد"
             free_models = []
         if free_models:
             with db() as conn:
@@ -262,16 +311,17 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 )
             context.user_data.pop("flow", None)
             await update.effective_message.reply_text(
-                "✅ مدل‌های رایگان تست و انتخاب شدند\n━━━━━━━━━━━━━━\n" + "\n".join(f"🆓 {m}" for m in free_models) + "\n\nفقط مدل‌هایی ماندند که واقعاً جواب دادند.",
+                "✅ مدل‌های رایگان تست و انتخاب شدند\n━━━━━━━━━━━━━━\n" + "\n".join(f"🆓 {m}" for m in free_models) + "\n\nقیمت همه صفر است و تست نمونه‌ای هم جواب داد.",
                 reply_markup=menu(),
             )
             return
         flow["step"] = "models"
         await update.effective_message.reply_text(
             "🤖 مدل رایگانی پیدا نشد\n━━━━━━━━━━━━━━\n"
-            f"🌐 آدرس بررسی‌شده: {flow['base_url']}/models\n"
-            "اسم مدل‌ها را با کاما بفرست یا «لغو» بنویس.\n"
-            "⚠️ اگر آدرس بالا اشتباه است، لغو کن و آدرس درست سایت را دوباره بده."
+            + f"🌐 آدرس بررسی‌شده: {flow['base_url']}/models\n"
+            + (f"⚠️ علت: {diag}\n" if diag else "")
+            + "اسم مدل‌ها را با کاما بفرست یا «لغو» بنویس.\n"
+            + "⚠️ اگر آدرس بالا اشتباه است، لغو کن و آدرس درست سایت را دوباره بده."
         )
     elif step == "models":
         models = [m.strip() for m in text.replace("،", ",").split(",") if m.strip()]
