@@ -539,8 +539,8 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             text_out = "📋 فهرست مدل‌های سایت\n━━━━━━━━━━━━━━\nاز سایت چک کن و شماره مدل‌ها را بفرست؛ مثلاً 1 3 5\n"
             for brand, lines in groups.items():
                 text_out += f"\n🏢 {brand}\n" + "\n".join(lines) + "\n"
-            for i in range(0, len(text_out), 3500):
-                await update.effective_message.reply_text(text_out[i:i+3500])
+            import io
+            await update.effective_message.reply_document(io.BytesIO(text_out.encode()), filename="models.txt", caption="📋 فهرست مدل‌ها؛ شماره‌ها را بفرست")
             return
         flow["step"] = "models"
         await update.effective_message.reply_text(
