@@ -16,7 +16,7 @@ from config import ADMIN_ID, BOT_TOKEN, PUBLIC_BASE_URL
 DB = "gateway.db"
 _counter = itertools.count()
 _client = httpx.AsyncClient(timeout=180)
-api = FastAPI(title="LOGIX API Gateway")
+api = FastAPI(title="Model Hub")
 
 
 def db():
@@ -104,7 +104,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id != ADMIN_ID:
         return
     await update.effective_message.reply_text(
-        "🔀 دروازه API ترکیبی\n━━━━━━━━━━━━━━\nهمه API سایت‌ها را اینجا بده؛ یک آدرس پایه و یک کلید API ترکیبی تحویل بگیر.",
+        "🔀 مرکز مدل‌ها\n━━━━━━━━━━━━━━\nهمه API سایت‌ها را اینجا بده؛ یک آدرس پایه و یک کلید API ترکیبی تحویل بگیر.",
         reply_markup=menu(),
     )
 
