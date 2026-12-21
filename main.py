@@ -109,6 +109,27 @@ def is_free_model(item):
         return flat_in == 0 and flat_out == 0
     if item.get("free") is True or item.get("is_free") is True or item.get("allowFree") is True:
         return True
+    tags = item.get("tags") or []
+    if any(str(t).lower() == "free" for t in tags):
+        return True
+    # هر قالب قیمت دیگری: اگر همه عددهای قیمت صفر بودند رایگان است
+    def _nums(obj):
+        out = []
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if any(w in str(k).lower() for w in ("price", "cost", "usd", "per_million", "per1m")):
+                    try:
+                        out.append(float(str(v).replace("$", "").strip()))
+                    except Exception:
+                        pass
+                out += _nums(v)
+        elif isinstance(obj, list):
+            for v in obj:
+                out += _nums(v)
+        return out
+    nums = _nums(item.get("pricing") or {})
+    if nums and all(n == 0 for n in nums):
+        return True
     if str(item.get("provider", "")).lower() == "free" or str(item.get("category", "")).lower() == "free":
         return True
     # apinex مدل رایگان را با پیشوند free/ نشان می‌دهد، نه پسوند
