@@ -263,6 +263,11 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     diag = f"فهرست مدل‌های سایت جواب {resp.status_code} داد"
                     print("MODELS BODY", resp.text[:200], flush=True)
                 candidates = [str(item.get("id")) for item in items if isinstance(item, dict) and is_free_model(item)]
+                if not candidates and "inferbase.ai" in flow["base_url"]:
+                    # Inferbase پلن رایگان دارد ولی مدل‌ها برچسب free ندارند؛ مدل‌های چت معروف تست می‌شوند
+                    wanted = ["auto", "deepseek-v4-flash", "deepseek-r1-0528", "qwen3-32b", "llama-3-3-70b-instruct", "gpt-oss-120b"]
+                    ids = [str(i.get("id")) for i in items if isinstance(i, dict)]
+                    candidates = [w for w in wanted if w in ids] or ids[:5]
                 # apinex: فهرست عمومی مدل‌ها بدون کلید در دسترس است و مدل رایگان free/ دارد
                 if not candidates and "apinex.bond" in flow["base_url"]:
                     pub = await client.get("https://apinex.bond/api/public/models", headers={"User-Agent": BROWSER_UA, "Accept": "application/json"})
