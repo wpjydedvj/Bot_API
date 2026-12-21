@@ -3,6 +3,7 @@ import json
 import secrets
 import sqlite3
 import threading
+import time
 
 import httpx
 import uvicorn
@@ -31,6 +32,7 @@ def provider_headers(api_key):
     # بعضی سایت‌ها (مثل apinex) درخواست بدون هدر مرورگر را با Cloudflare رد می‌کنند
     return {"Authorization": f"Bearer {api_key}", "User-Agent": BROWSER_UA, "Accept": "application/json"}
 _counter = itertools.count()
+_credit_warned = {}
 _client = httpx.AsyncClient(timeout=180)
 api = FastAPI(title="Model Hub")
 
@@ -49,9 +51,10 @@ def init_db():
         cols = [r[1] for r in conn.execute("PRAGMA table_info(providers)")]
         if "master_key_id" not in cols:
             conn.execute("ALTER TABLE providers ADD COLUMN master_key_id INTEGER DEFAULT 0")
-        for col, typ in [("fast_first","INTEGER DEFAULT 1"),("healthy","INTEGER DEFAULT 1"),("requests","INTEGER DEFAULT 0"),("errors","INTEGER DEFAULT 0"),("latency","REAL DEFAULT 0")]:
+        for col, typ in [("fast_first","INTEGER DEFAULT 1"),("healthy","INTEGER DEFAULT 1"),("requests","INTEGER DEFAULT 0"),("errors","INTEGER DEFAULT 0"),("latency","REAL DEFAULT 0"),("last_error_at","REAL DEFAULT 0")]:
             if col not in cols:
                 conn.execute(f"ALTER TABLE providers ADD COLUMN {col} {typ}")
+        conn.execute("CREATE TABLE IF NOT EXISTS model_stats(model TEXT PRIMARY KEY, requests INTEGER DEFAULT 0, errors INTEGER DEFAULT 0)")
         row = conn.execute("SELECT value FROM settings WHERE key='master_key'").fetchone()
         if not row:
             conn.execute("INSERT INTO settings VALUES('master_key', ?)", ("sk-logix-" + secrets.token_urlsafe(24),))
@@ -60,6 +63,14 @@ def init_db():
 def master_key():
     with db() as conn:
         return conn.execute("SELECT value FROM settings WHERE key='master_key'").fetchone()[0]
+
+
+def notify_admin(text):
+    try:
+        httpx.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage",
+                   json={"chat_id": ADMIN_ID, "text": text}, timeout=15)
+    except Exception as exc:
+        print("NOTIFY ERROR", exc, flush=True)
 
 
 def providers(master_key_id=None):
@@ -163,7 +174,9 @@ async def chat(request: Request, authorization: str | None = Header(None)):
     body = await request.json()
     model = body.get("model", "")
     pool = [p for p in providers(key_id) if model in json.loads(p["models"] or "[]")] or providers(key_id)
-    pool = [p for p in pool if p.get("healthy", 1)] or pool
+    now = time.time()
+    fresh = [p for p in pool if p.get("healthy", 1) or now - (p.get("last_error_at") or 0) > 300]
+    pool = fresh or pool
     pool.sort(key=lambda p: (0 if p.get("fast_first", 1) and p.get("latency") else 1, p.get("latency") or 999))
     if pool and not any(p.get("fast_first", 1) for p in pool):
         start = next(_counter) % len(pool)
@@ -171,17 +184,29 @@ async def chat(request: Request, authorization: str | None = Header(None)):
     last = "سایتی اضافه نشده است"
     for p in pool:
         try:
+            started = time.perf_counter()
             resp = await _client.post(
                 p["base_url"].rstrip("/") + "/chat/completions",
                 json=body,
                 headers=provider_headers(p["api_key"]),
             )
-            import time as _t
+            elapsed = time.perf_counter() - started
             with db() as conn:
-                conn.execute("UPDATE providers SET requests=requests+1, healthy=? WHERE id=?", (1 if resp.status_code == 200 else 0, p["id"]))
-                if resp.status_code in (401, 402, 403):
+                old = p.get("latency") or elapsed
+                conn.execute("UPDATE providers SET requests=requests+1, healthy=?, latency=?, last_error_at=? WHERE id=?",
+                             (1 if resp.status_code == 200 else 0, round(old * 0.7 + elapsed * 0.3, 3),
+                              0 if resp.status_code == 200 else time.time(), p["id"]))
+                conn.execute("INSERT INTO model_stats(model, requests, errors) VALUES(?,1,?) "
+                             "ON CONFLICT(model) DO UPDATE SET requests=requests+1, errors=errors+excluded.errors",
+                             (model, 0 if resp.status_code == 200 else 1))
+                if resp.status_code != 200:
                     conn.execute("UPDATE providers SET errors=errors+1 WHERE id=?", (p["id"],))
-                    print("CREDIT WARNING", p["name"], resp.status_code, flush=True)
+            if resp.status_code in (401, 402, 403):
+                print("CREDIT WARNING", p["name"], resp.status_code, flush=True)
+                if time.time() - _credit_warned.get(p["id"], 0) > 3600:
+                    _credit_warned[p["id"]] = time.time()
+                    threading.Thread(target=notify_admin, daemon=True, args=(
+                        f"⚠️ هشدار اعتبار مرکز مدل‌ها\n━━━━━━━━━━━━━━\n🌐 سایت {p['name']} خطای {resp.status_code} داد؛ احتمالاً اعتبار یا کلیدش تمام شده است.",)).start()
             if resp.status_code == 200:
                 data = resp.json()
                 data["gateway_provider"] = p["name"]
@@ -270,9 +295,14 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         kb = InlineKeyboardMarkup([[btn(f"🚀 فعال‌کردن {r['name']}", f"activate:{r['id']}", "success")] for r in rows])
         await q.edit_message_text(text, reply_markup=kb if rows else menu())
     elif q.data.startswith("activate:"):
+        pid = q.data.split(":")[1]
+        kb = InlineKeyboardMarkup([[btn(f"🔐 {k['name']}", f"activate_to:{pid}:{k['id']}", "success")] for k in master_keys()])
+        await q.edit_message_text("📦 سایت انباری روی کدام API فعال شود؟", reply_markup=kb)
+    elif q.data.startswith("activate_to:"):
+        _, pid, kid = q.data.split(":")
         with db() as conn:
-            conn.execute("UPDATE providers SET master_key_id=0 WHERE id=?", (int(q.data.split(":")[1]),))
-        await q.edit_message_text("✅ سایت از انبار روی کلید اصلی فعال شد.", reply_markup=menu())
+            conn.execute("UPDATE providers SET master_key_id=? WHERE id=?", (int(kid), int(pid)))
+        await q.edit_message_text("✅ سایت از انبار فعال شد.", reply_markup=menu())
     elif q.data == "list":
         rows = providers()
         text = "🌐 سایت‌های من\n━━━━━━━━━━━━━━\n" + ("\n".join(f"• {p['name']}\n  {p['base_url']}\n  مدل‌ها: {', '.join(json.loads(p['models'] or '[]'))}" for p in rows) or "هنوز سایتی اضافه نشده است.")
@@ -292,19 +322,34 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         lines = ["🩺 تست سایت‌ها", "━━━━━━━━━━━━━━"]
         for prov in providers():
             try:
+                started = time.perf_counter()
                 async with httpx.AsyncClient(timeout=20) as client:
                     resp = await client.get(prov["base_url"] + "/models", headers=provider_headers(prov["api_key"]))
-                lines.append(f"{'🟢' if resp.status_code == 200 else '🔴'} {prov['name']}: {resp.status_code}")
+                elapsed = time.perf_counter() - started
+                with db() as conn:
+                    conn.execute("UPDATE providers SET healthy=?, latency=?, last_error_at=? WHERE id=?",
+                                 (1 if resp.status_code == 200 else 0, round(elapsed, 3),
+                                  0 if resp.status_code == 200 else time.time(), prov["id"]))
+                lines.append(f"{'🟢' if resp.status_code == 200 else '🔴'} {prov['name']}: {resp.status_code} | ⚡ {elapsed:.2f} ثانیه")
             except Exception:
+                with db() as conn:
+                    conn.execute("UPDATE providers SET healthy=0, last_error_at=? WHERE id=?", (time.time(), prov["id"]))
                 lines.append(f"🔴 {prov['name']}: پاسخ نداد")
         await q.edit_message_text("\n".join(lines) or "سایتی نیست.", reply_markup=menu())
     elif q.data == "stats":
         lines = [f"📊 آمار مصرف\n━━━━━━━━━━━━━━\n🌐 سایت‌ها: {len(providers())}\n🤖 مدل‌ها: {sum(len(json.loads(p['models'] or '[]')) for p in providers())}"]
         for r in providers():
             lines.append(f"• {r['name']}: {r.get('requests',0)} درخواست | {r.get('errors',0)} خطا | {'🟢 سالم' if r.get('healthy',1) else '🔴 خراب'}")
+        with db() as conn:
+            mrows = conn.execute("SELECT * FROM model_stats ORDER BY requests DESC LIMIT 15").fetchall()
+        if mrows:
+            lines.append("━━━━━━━━━━━━━━\n🤖 مدل‌ها:")
+            lines += [f"• {r['model']}: {r['requests']} درخواست | {r['errors']} خطا" for r in mrows]
         await q.edit_message_text("\n".join(lines), reply_markup=menu())
     elif q.data == "refresh_free":
-        await q.edit_message_text("🆓 برای پیدا کردن مدل رایگان جدید، سایت را دوباره از «⭐ افزودن سایت» اضافه کن تا فهرست تازه گرفته شود.", reply_markup=menu())
+        await q.edit_message_text("🔍 دارم مدل رایگان جدید همه سایت‌ها را چک می‌کنم…")
+        found = check_new_free_models()
+        await q.edit_message_text(found or "🆓 مدل رایگان جدیدی پیدا نشد؛ فهرست سایت‌ها همان قبلی است.", reply_markup=menu())
     elif q.data == "mykey":
         await q.edit_message_text(
             f"🔑 مشخصات ترکیبی تو\n━━━━━━━━━━━━━━\nروی هر کدام بزن تا کپی شود:\n\n🌐 آدرس پایه:\n`{PUBLIC_BASE_URL.rstrip('/')}/v1`\n\n🔑 کلید API:\n`{master_key()}`\n\n⚠️ این کلید را به کسی نده.",
@@ -346,6 +391,14 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if text != "همان":
             with db() as conn:
                 conn.execute("UPDATE providers SET api_key=? WHERE id=?", (text, flow["pid"]))
+        flow["step"] = "edit_models"
+        await update.effective_message.reply_text("🤖 اسم مدل‌ها را با کاما بفرست یا «همان» بنویس تا مدل‌های فعلی بمانند.")
+        return
+    if step == "edit_models":
+        if text != "همان":
+            models = [m.strip() for m in text.replace("،", ",").split(",") if m.strip()]
+            with db() as conn:
+                conn.execute("UPDATE providers SET models=? WHERE id=?", (json.dumps(models), flow["pid"]))
         context.user_data.pop("flow", None)
         await update.effective_message.reply_text("✅ سایت ویرایش شد.", reply_markup=menu())
         return
@@ -468,7 +521,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
         flow["step"] = "models"
         await update.effective_message.reply_text(
-            "🤖 مدل رایگانی پیدا نشد | نسخه ۲۱-۹\n━━━━━━━━━━━━━━\n"
+            "🤖 مدل رایگانی پیدا نشد | نسخه ۲۱-۱۰\n━━━━━━━━━━━━━━\n"
             + f"🌐 آدرس بررسی‌شده: {flow['base_url']}/models\n"
             + (f"⚠️ علت: {diag}\n" if diag else "")
             + "اسم مدل‌ها را با کاما بفرست یا «لغو» بنویس.\n"
@@ -498,8 +551,31 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         )
 
 
+def check_new_free_models():
+    """فهرست هر سایت را می‌گیرد و مدل رایگانِ اضافه‌نشده را برمی‌گرداند."""
+    lines = []
+    for prov in providers():
+        try:
+            resp = httpx.get(prov["base_url"].rstrip("/") + "/models",
+                             headers=provider_headers(prov["api_key"]), timeout=30)
+            if resp.status_code != 200:
+                continue
+            payload = resp.json()
+            items = payload.get("data") or payload.get("models") or []
+            have = set(json.loads(prov["models"] or "[]"))
+            new = [str(i["id"]) for i in items if isinstance(i, dict) and i.get("id")
+                   and is_free_model(i) and str(i["id"]) not in have]
+            if new:
+                lines.append(f"🌐 {prov['name']}:\n" + "\n".join(f"🆓 {m}" for m in new[:20]))
+        except Exception as exc:
+            print("FREE CHECK ERROR", prov["name"], exc, flush=True)
+    if lines:
+        return "🆓 مدل رایگان جدید پیدا شد\n━━━━━━━━━━━━━━\n" + "\n\n".join(lines) + "\n\nبرای اضافه‌کردن، سایت را از «⭐ افزودن سایت» دوباره اضافه کن و شماره‌ها را انتخاب کن."
+    return ""
+
+
 def main():
-    print("🌐 مرکز مدل‌ها روشن شد | نسخه ۲۱-۹ | | سایت:", PUBLIC_BASE_URL, "| پورت:", SERVER_PORT, flush=True)
+    print("🌐 مرکز مدل‌ها روشن شد | نسخه ۲۱-۱۰ | | سایت:", PUBLIC_BASE_URL, "| پورت:", SERVER_PORT, flush=True)
     init_db()
     threading.Thread(
         target=lambda: uvicorn.run(api, host="0.0.0.0", port=SERVER_PORT, log_level="warning"),
@@ -510,10 +586,12 @@ def main():
     app.add_handler(CallbackQueryHandler(on_callback))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
     def _daily():
-        import time as _time
         while True:
-            _time.sleep(86400)
+            time.sleep(86400)
             print("DAILY FREE CHECK", flush=True)
+            found = check_new_free_models()
+            if found:
+                notify_admin(found)
     threading.Thread(target=_daily, daemon=True).start()
     app.run_polling(drop_pending_updates=True)
 
