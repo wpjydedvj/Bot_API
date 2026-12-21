@@ -22,7 +22,8 @@ if True:
 try:
     from config import SERVER_PORT
 except ImportError:
-    SERVER_PORT = 17498
+    pass
+SERVER_PORT = 17498
 
 DB = "gateway.db"
 BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
