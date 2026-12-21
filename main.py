@@ -16,13 +16,13 @@ from config import ADMIN_ID, BOT_TOKEN
 try:
     from config import PUBLIC_BASE_URL
 except ImportError:
-    PUBLIC_BASE_URL = "http://78.154.103.47:12517"
-if not PUBLIC_BASE_URL or "سرور" in str(PUBLIC_BASE_URL) or "example" in str(PUBLIC_BASE_URL):
-    PUBLIC_BASE_URL = "http://78.154.103.47:12517"
+    PUBLIC_BASE_URL = "http://78.154.103.6:17498"
+if True:
+    PUBLIC_BASE_URL = "http://78.154.103.6:17498"
 try:
     from config import SERVER_PORT
 except ImportError:
-    SERVER_PORT = 12517
+    SERVER_PORT = 17498
 
 DB = "gateway.db"
 BROWSER_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
