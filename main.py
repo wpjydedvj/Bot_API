@@ -545,8 +545,10 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             text_out += "\n\n".join("\n".join(lines) for lines in groups.values())
             fa = str(len(flow["all_ids"])).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
             text_out += f"\n\n━━━━━━━━━━━━━━━━━━\n📌 تعداد کل مدل‌ها: {fa} مدل"
-            for i in range(0, len(text_out), 3500):
-                await update.effective_message.reply_text(text_out[i:i+3500])
+            chunks = [text_out[i:i+3500] for i in range(0, len(text_out), 3500)]
+            for chunk in chunks[:-1]:
+                await update.effective_message.reply_text(chunk)
+            await update.effective_message.reply_text(chunks[-1], reply_markup=InlineKeyboardMarkup([[btn("🔙 بازگشت", "back", "danger")]]))
             return
         flow["step"] = "models"
         await update.effective_message.reply_text(
