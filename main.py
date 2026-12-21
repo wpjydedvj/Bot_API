@@ -249,12 +249,8 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         kb.append([btn("📦 بگذار در انبار", "addto:-1", "primary")])
         await q.edit_message_text("سایت روی کدام API برود یا در انبار بماند؟", reply_markup=InlineKeyboardMarkup(kb + [[btn("🔙 برگشت", "back", "danger")]]))
     elif q.data.startswith("addto:"):
-        context.user_data["flow"] = {"step": "mode", "master_key_id": int(q.data.split(":")[1])}
-        kb = InlineKeyboardMarkup([
-            [btn("🆓 فقط مدل‌های رایگان", "mode:free", "success")],
-            [btn("🌐 همه مدل‌ها", "mode:all", "primary")],
-                    ])
-        await q.edit_message_text("کدام مدل‌های سایت اضافه شوند؟", reply_markup=kb)
+        context.user_data["flow"] = {"step": "base", "master_key_id": int(q.data.split(":")[1])}
+        await q.edit_message_text("🌐 آدرس پایه سایت را بفرست؛ مثلاً https://api.example.com/v1")
     elif q.data.startswith("mode:"):
         flow = context.user_data.setdefault("flow", {})
         flow.update(step="base", mode=q.data.split(":")[1])
