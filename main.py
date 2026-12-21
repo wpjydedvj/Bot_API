@@ -187,16 +187,11 @@ def btn(text, data, style="primary"):
 
 def menu():
     return InlineKeyboardMarkup([
-        [btn("⭐ افزودن سایت", "add", "success")],
-        [btn("🌐 سایت‌های من", "list", "primary")],
-        [btn("🔑 کلید و آدرس من", "mykey", "success")],
-        [btn("🔐 APIهای من", "keys", "success")],
-        [btn("📦 انبار سایت‌ها", "warehouse", "primary")],
-        [btn("🩺 تست سایت‌ها", "test", "success")],
-        [btn("📊 آمار مصرف", "stats", "primary")],
-        [btn("🆓 مدل رایگان جدید", "refresh_free", "success")],
-        [btn("🗑️ حذف سایت", "delete", "danger")],
-        [btn("🔄 کلید جدید", "newkey", "danger")],
+        [btn("⭐ افزودن سایت", "add", "success"), btn("🌐 سایت‌های من", "list", "primary")],
+        [btn("🔑 کلید و آدرس من", "mykey", "success"), btn("🔐 APIهای من", "keys", "success")],
+        [btn("📦 انبار سایت‌ها", "warehouse", "primary"), btn("🩺 تست سایت‌ها", "test", "success")],
+        [btn("📊 آمار مصرف", "stats", "primary"), btn("🆓 مدل رایگان جدید", "refresh_free", "success")],
+        [btn("🗑️ حذف سایت", "delete", "danger"), btn("🔄 کلید جدید", "newkey", "danger")],
     ])
 
 
