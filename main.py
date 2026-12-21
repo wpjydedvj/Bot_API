@@ -226,8 +226,15 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text("🌐 آدرس پایه سایت را بفرست؛ مثلاً https://api.example.com/v1")
     elif q.data == "keys":
         kb = [[btn("⭐ ساخت API جدید", "new_api", "success")]]
-        text = "🔐 APIهای من\n━━━━━━━━━━━━━━\n" + "\n".join(f"• {k['name']}\n`{k['key']}`" for k in master_keys())
+        kb += [[btn(f"🗑️ حذف {k['name']}", f"delkey:{k['id']}", "danger")] for k in master_keys() if k["id"] != 0]
+        text = "🔐 APIهای من\n━━━━━━━━━━━━━━\n" + "\n\n".join(f"{i+1}️⃣ 🔐 {k['name']}\n`{k['key']}`" for i, k in enumerate(master_keys()))
         await q.edit_message_text(text, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(kb))
+    elif q.data.startswith("delkey:"):
+        kid = int(q.data.split(":")[1])
+        with db() as conn:
+            conn.execute("UPDATE providers SET master_key_id=-1 WHERE master_key_id=?", (kid,))
+            conn.execute("DELETE FROM master_keys WHERE id=?", (kid,))
+        await q.edit_message_text("✅ API حذف شد و سایت‌هایش به انبار رفتند.", reply_markup=menu())
     elif q.data == "new_api":
         context.user_data["flow"] = {"step": "api_name"}
         await q.edit_message_text("🔐 اسم API جدید را بفرست؛ مثلاً API فروش")
@@ -386,14 +393,14 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             free_models = []
         if flow.get("mode") == "manual" and flow.get("all_ids"):
             flow["step"] = "pick"
-            lines = [f"{i+1}. {m}" for i, m in enumerate(flow["all_ids"][:80])]
+            lines = [f"{i+1}️⃣ 🤖 {m}" for i, m in enumerate(flow["all_ids"][:80])]
             await update.effective_message.reply_text("✏️ شماره مدل‌هایی که می‌خواهی را با فاصله بفرست؛ مثلاً 1 3 5\n━━━━━━━━━━━━━━\n" + "\n".join(lines))
             return
         if free_models and flow.get("mode") == "free":
             flow["step"] = "pick"
             flow["all_ids"] = free_models
-            lines = [f"{i+1}. {m}" for i, m in enumerate(free_models)]
-            await update.effective_message.reply_text("🆓 مدل‌های رایگان پیدا شد\n━━━━━━━━━━━━━━\n" + "\n".join(lines) + "\n\nهمه را اضافه کنم؟ بنویس «همه» یا شماره مدل‌ها را بفرست؛ مثلاً 1 3")
+            lines = [f"{i+1}️⃣ 🆓 {m}" for i, m in enumerate(free_models)]
+            await update.effective_message.reply_text(f"🆓 مدل‌های رایگان پیدا شد\n━━━━━━━━━━━━━━\n📊 تعداد: {len(free_models)} مدل\n━━━━━━━━━━━━━━\n" + "\n".join(lines) + "\n\nهمه را اضافه کنم؟ بنویس «همه» یا شماره مدل‌ها را بفرست؛ مثلاً 1 3")
             return
         if free_models:
             with db() as conn:
