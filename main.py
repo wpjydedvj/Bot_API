@@ -446,6 +446,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     diag = f"فهرست مدل‌های سایت جواب {resp.status_code} داد"
                     print("MODELS BODY", resp.text[:200], flush=True)
                 all_ids = [str(i.get("id")) for i in items if isinstance(i, dict)]
+                flow["items"] = items
                 if flow.get("mode") == "all":
                     candidates = all_ids
                 elif flow.get("mode") == "manual":
@@ -531,6 +532,19 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 "✅ مدل‌های رایگان تست و انتخاب شدند\n━━━━━━━━━━━━━━\n" + "\n".join(f"🆓 {m}" for m in free_models) + "\n\nقیمت همه صفر است و تست نمونه‌ای هم جواب داد.",
                 reply_markup=menu(),
             )
+            return
+        if flow.get("mode") == "free" and flow.get("items"):
+            flow["step"] = "pick"
+            flow["all_ids"] = [str(i.get("id")) for i in flow["items"] if isinstance(i, dict)]
+            groups = {}
+            for idx, item in enumerate(flow["items"], 1):
+                brand = str(item.get("owned_by") or item.get("provider") or str(item.get("id","")).split("/")[0].split("-")[0] or "دیگر")
+                groups.setdefault(brand, []).append(f"{idx} _ {item.get('id')}")
+            text_out = "⚠️ ربات مدل رایگان را دقیق تشخیص نداد\n━━━━━━━━━━━━━━\nاز سایت چک کن و شماره مدل‌ها را بفرست؛ مثلاً 1 3 5\n"
+            for brand, lines in groups.items():
+                text_out += f"\n🏢 {brand}\n" + "\n".join(lines) + "\n"
+            for i in range(0, len(text_out), 3500):
+                await update.effective_message.reply_text(text_out[i:i+3500])
             return
         flow["step"] = "models"
         await update.effective_message.reply_text(
