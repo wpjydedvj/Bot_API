@@ -213,7 +213,16 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         kb.append([btn("📦 بگذار در انبار", "addto:-1", "primary")])
         await q.edit_message_text("سایت روی کدام API برود یا در انبار بماند؟", reply_markup=InlineKeyboardMarkup(kb))
     elif q.data.startswith("addto:"):
-        context.user_data["flow"] = {"step": "base", "master_key_id": int(q.data.split(":")[1])}
+        context.user_data["flow"] = {"step": "mode", "master_key_id": int(q.data.split(":")[1])}
+        kb = InlineKeyboardMarkup([
+            [btn("🆓 فقط مدل‌های رایگان", "mode:free", "success")],
+            [btn("🌐 همه مدل‌ها", "mode:all", "primary")],
+            [btn("✏️ خودم انتخاب می‌کنم", "mode:manual", "primary")],
+        ])
+        await q.edit_message_text("کدام مدل‌های سایت اضافه شوند؟", reply_markup=kb)
+    elif q.data.startswith("mode:"):
+        flow = context.user_data.setdefault("flow", {})
+        flow.update(step="base", mode=q.data.split(":")[1])
         await q.edit_message_text("🌐 آدرس پایه سایت را بفرست؛ مثلاً https://api.example.com/v1")
     elif q.data == "keys":
         kb = [[btn("⭐ ساخت API جدید", "new_api", "success")]]
@@ -321,8 +330,15 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 else:
                     diag = f"فهرست مدل‌های سایت جواب {resp.status_code} داد"
                     print("MODELS BODY", resp.text[:200], flush=True)
-                candidates = [str(item.get("id")) for item in items if isinstance(item, dict) and is_free_model(item)]
-                if not candidates:
+                all_ids = [str(i.get("id")) for i in items if isinstance(i, dict)]
+                if flow.get("mode") == "all":
+                    candidates = all_ids
+                elif flow.get("mode") == "manual":
+                    flow["all_ids"] = all_ids
+                    candidates = []
+                else:
+                    candidates = [str(item.get("id")) for item in items if isinstance(item, dict) and is_free_model(item)]
+                if not candidates and flow.get("mode") not in ("all", "manual"):
                     # Inferbase پلن رایگان دارد ولی مدل‌ها برچسب free ندارند؛ مدل‌های چت معروف تست می‌شوند
                     wanted = ["auto", "deepseek-v4-flash", "qwen3-coder-480b-a35b-instruct", "qwen3-vl-30b-a3b-instruct", "meta-llama-3-1-8b-instruct", "meta-llama-3-3-70b-instruct", "zai-glm-4-7", "google-gemma-3-12b-it", "minimax-m3", "qwen3-8-flash", "zai-glm-4-5-air", "meta-llama-4-scout-17b-16e-instruct", "openai-gpt-oss-120b", "deepseek-r1-0528"]
                     ids = [str(i.get("id")) for i in items if isinstance(i, dict)]
@@ -368,6 +384,11 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             print("MODELS ERROR", exc, flush=True)
             diag = "اتصال به سایت برقرار نشد"
             free_models = []
+        if flow.get("mode") == "manual" and flow.get("all_ids"):
+            flow["step"] = "pick"
+            lines = [f"{i+1}. {m}" for i, m in enumerate(flow["all_ids"][:80])]
+            await update.effective_message.reply_text("✏️ شماره مدل‌هایی که می‌خواهی را با فاصله بفرست؛ مثلاً 1 3 5\n━━━━━━━━━━━━━━\n" + "\n".join(lines))
+            return
         if free_models:
             with db() as conn:
                 conn.execute(
@@ -388,6 +409,13 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             + "اسم مدل‌ها را با کاما بفرست یا «لغو» بنویس.\n"
             + "⚠️ اگر آدرس بالا اشتباه است، لغو کن و آدرس درست سایت را دوباره بده."
         )
+    elif step == "pick":
+        nums = [int(n) for n in text.replace(",", " ").split() if n.isdigit()]
+        models = [flow["all_ids"][n-1] for n in nums if 1 <= n <= len(flow.get("all_ids", []))]
+        with db() as conn:
+            conn.execute("INSERT INTO providers(name, base_url, api_key, models, master_key_id) VALUES(?,?,?,?,?)", (flow["name"], flow["base_url"], flow["api_key"], json.dumps(models), flow.get("master_key_id", 0)))
+        context.user_data.pop("flow", None)
+        await update.effective_message.reply_text("✅ مدل‌های انتخابی اضافه شدند\n━━━━━━━━━━━━━━\n" + "\n".join(f"🤖 {m}" for m in models), reply_markup=menu())
     elif step == "models":
         models = [m.strip() for m in text.replace("،", ",").split(",") if m.strip()]
         with db() as conn:
