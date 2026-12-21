@@ -608,10 +608,14 @@ def check_new_free_models():
 def start_tunnel():
     global PUBLIC_BASE_URL
     try:
-        import re, subprocess
-        proc = subprocess.Popen(["ssh", "-o", "StrictHostKeyChecking=no", "-o", "ServerAliveInterval=30", "-R", f"80:localhost:{SERVER_PORT}", "nokey@localhost.run"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        import os, re, subprocess, urllib.request
+        exe = "./cloudflared"
+        if not os.path.exists(exe):
+            urllib.request.urlretrieve("https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64", exe)
+            os.chmod(exe, 0o755)
+        proc = subprocess.Popen([exe, "tunnel", "--protocol", "http2", "--url", f"http://localhost:{SERVER_PORT}"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         for line in proc.stdout:
-            m = re.search(r"https://[a-z0-9-]+\.lhr\.life", line)
+            m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
             if m:
                 PUBLIC_BASE_URL = m.group(0)
                 print("TUNNEL", PUBLIC_BASE_URL, flush=True)
