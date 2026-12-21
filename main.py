@@ -267,7 +267,8 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                     # Inferbase پلن رایگان دارد ولی مدل‌ها برچسب free ندارند؛ مدل‌های چت معروف تست می‌شوند
                     wanted = ["auto", "deepseek-v4-flash", "qwen3-coder-480b-a35b-instruct", "qwen3-vl-30b-a3b-instruct", "meta-llama-3-1-8b-instruct", "meta-llama-3-3-70b-instruct", "zai-glm-4-7", "google-gemma-3-12b-it", "minimax-m3", "qwen3-8-flash", "zai-glm-4-5-air", "meta-llama-4-scout-17b-16e-instruct", "openai-gpt-oss-120b", "deepseek-r1-0528"]
                     ids = [str(i.get("id")) for i in items if isinstance(i, dict)]
-                    candidates = [w for w in wanted if w in ids] or ids[:5]
+                    skip = ("bge", "flux", "embedding", "whisper", "tts", "image", "audio", "rerank")
+                    candidates = [i for i in ids if not any(k in i.lower() for k in skip)]
                 # apinex: فهرست عمومی مدل‌ها بدون کلید در دسترس است و مدل رایگان free/ دارد
                 if not candidates and "apinex.bond" in flow["base_url"]:
                     pub = await client.get("https://apinex.bond/api/public/models", headers={"User-Agent": BROWSER_UA, "Accept": "application/json"})
