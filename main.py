@@ -247,7 +247,7 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if q.data == "add":
         kb = [[btn(f"🔐 {k['name']}", f"addto:{k['id']}", "success")] for k in master_keys()]
         kb.append([btn("📦 بگذار در انبار", "addto:-1", "primary")])
-        await q.edit_message_text("سایت روی کدام API برود یا در انبار بماند؟", reply_markup=InlineKeyboardMarkup(kb))
+        await q.edit_message_text("سایت روی کدام API برود یا در انبار بماند؟", reply_markup=InlineKeyboardMarkup(kb + [[btn("🔙 برگشت", "back", "danger")]]))
     elif q.data.startswith("addto:"):
         context.user_data["flow"] = {"step": "mode", "master_key_id": int(q.data.split(":")[1])}
         kb = InlineKeyboardMarkup([
@@ -263,7 +263,7 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         kb = [[btn("⭐ ساخت API جدید", "new_api", "success")]]
         kb += [[btn(f"🗑️ حذف {k['name']}", f"delkey:{k['id']}", "danger")] for k in master_keys() if k["id"] != 0]
         text = "🔐 APIهای من\n━━━━━━━━━━━━━━\n" + "\n\n".join(f"{i+1}️⃣ 🔐 {k['name']}\n`{k['key']}`" for i, k in enumerate(master_keys()))
-        await q.edit_message_text(text, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(kb))
+        await q.edit_message_text(text, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(kb + [[btn("🔙 برگشت", "back", "danger")]]))
     elif q.data.startswith("delkey:"):
         kid = int(q.data.split(":")[1])
         with db() as conn:
@@ -356,6 +356,9 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             parse_mode="Markdown",
             reply_markup=menu(),
         )
+    elif q.data in ("back", "cancel"):
+        context.user_data.pop("flow", None)
+        await q.edit_message_text("🔀 مرکز مدل‌ها", reply_markup=menu())
     elif q.data == "newkey":
         key = "sk-logix-" + secrets.token_urlsafe(24)
         with db() as conn:
