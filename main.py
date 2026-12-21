@@ -459,6 +459,22 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                         candidates = [str(i["id"]) for i in pub_items if is_free_model(i) and i.get("health", "live") == "live"]
                         if candidates:
                             diag = ""
+                if not candidates and flow.get("mode") == "free":
+                    # قوانین و صفحه‌های سایت خوانده می‌شود؛ مدلی که نزدیک کلمه free آمده باشد نامزد است
+                    from urllib.parse import urlparse as _u
+                    host = _u(flow["base_url"]).hostname or ""
+                    root = "https://" + host.removeprefix("api.")
+                    for path in ("", "/pricing", "/models", "/free"):
+                        try:
+                            page = await client.get(root + path, headers={"User-Agent": BROWSER_UA})
+                            text_page = page.text.lower()
+                            for mid in all_ids:
+                                idx = text_page.find(mid.lower())
+                                if idx >= 0 and "free" in text_page[max(0, idx-300):idx+300]:
+                                    candidates.append(mid)
+                        except Exception:
+                            pass
+                    candidates = list(dict.fromkeys(candidates))
                 print("FREE CANDIDATES", len(candidates), candidates[:5], flush=True)
                 if candidates and not diag:
                     # تست نمونه‌ای: تست همه مدل‌ها به محدودیت درخواست سایت می‌خورد؛
