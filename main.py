@@ -605,6 +605,24 @@ def check_new_free_models():
     return ""
 
 
+def start_tunnel():
+    global PUBLIC_BASE_URL
+    try:
+        import os, re, subprocess, urllib.request
+        exe = "./cloudflared"
+        if not os.path.exists(exe):
+            urllib.request.urlretrieve("https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64", exe)
+            os.chmod(exe, 0o755)
+        proc = subprocess.Popen([exe, "tunnel", "--url", f"http://localhost:{SERVER_PORT}"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        for line in proc.stdout:
+            m = re.search(r"https://[a-z0-9-]+\.trycloudflare\.com", line)
+            if m:
+                PUBLIC_BASE_URL = m.group(0)
+                print("TUNNEL", PUBLIC_BASE_URL, flush=True)
+    except Exception as exc:
+        print("TUNNEL ERROR", exc, flush=True)
+
+
 def main():
     print("🌐 مرکز مدل‌ها روشن شد | نسخه ۲۱-۱۰ | | سایت:", PUBLIC_BASE_URL, "| پورت:", SERVER_PORT, flush=True)
     init_db()
@@ -612,6 +630,7 @@ def main():
         target=lambda: uvicorn.run(api, host="0.0.0.0", port=SERVER_PORT, log_level="warning"),
         daemon=True,
     ).start()
+    threading.Thread(target=start_tunnel, daemon=True).start()
     app = Application.builder().token(BOT_TOKEN).build()
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CallbackQueryHandler(on_callback))
