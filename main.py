@@ -234,7 +234,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         free_models = []
         try:
             async with httpx.AsyncClient(timeout=60) as client:
-                resp = await client.get(flow["base_url"] + "/models", headers={"Authorization": f"Bearer {text}"})
+                resp = await client.get(flow["base_url"] + "/models", headers={"Authorization": f"Bearer {text}", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36", "Accept": "application/json"})
                 print("MODELS CHECK", flow["base_url"], resp.status_code, flush=True)
                 items = resp.json().get("data", []) if resp.status_code == 200 else []
                 print("MODELS TOTAL", len(items), flush=True)
@@ -244,7 +244,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                         test = await client.post(
                             flow["base_url"] + "/chat/completions",
                             json={"model": model_id, "messages": [{"role": "user", "content": "سلام"}], "max_tokens": 16},
-                            headers={"Authorization": f"Bearer {text}"},
+                            headers={"Authorization": f"Bearer {text}", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36"},
                             timeout=30,
                         )
                         print("MODEL TEST", model_id, test.status_code, flush=True)
@@ -267,7 +267,12 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             )
             return
         flow["step"] = "models"
-        await update.effective_message.reply_text("🤖 مدل رایگانی پیدا نشد؛ اسم مدل‌ها را با کاما بفرست یا «لغو» بنویس.")
+        await update.effective_message.reply_text(
+            "🤖 مدل رایگانی پیدا نشد\n━━━━━━━━━━━━━━\n"
+            f"🌐 آدرس بررسی‌شده: {flow['base_url']}/models\n"
+            "اسم مدل‌ها را با کاما بفرست یا «لغو» بنویس.\n"
+            "⚠️ اگر آدرس بالا اشتباه است، لغو کن و آدرس درست سایت را دوباره بده."
+        )
     elif step == "models":
         models = [m.strip() for m in text.replace("،", ",").split(",") if m.strip()]
         with db() as conn:
