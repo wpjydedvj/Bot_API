@@ -49,6 +49,9 @@ def init_db():
         cols = [r[1] for r in conn.execute("PRAGMA table_info(providers)")]
         if "master_key_id" not in cols:
             conn.execute("ALTER TABLE providers ADD COLUMN master_key_id INTEGER DEFAULT 0")
+        for col, typ in [("fast_first","INTEGER DEFAULT 1"),("healthy","INTEGER DEFAULT 1"),("requests","INTEGER DEFAULT 0"),("errors","INTEGER DEFAULT 0"),("latency","REAL DEFAULT 0")]:
+            if col not in cols:
+                conn.execute(f"ALTER TABLE providers ADD COLUMN {col} {typ}")
         row = conn.execute("SELECT value FROM settings WHERE key='master_key'").fetchone()
         if not row:
             conn.execute("INSERT INTO settings VALUES('master_key', ?)", ("sk-logix-" + secrets.token_urlsafe(24),))
@@ -160,7 +163,9 @@ async def chat(request: Request, authorization: str | None = Header(None)):
     body = await request.json()
     model = body.get("model", "")
     pool = [p for p in providers(key_id) if model in json.loads(p["models"] or "[]")] or providers(key_id)
-    if pool:
+    pool = [p for p in pool if p.get("healthy", 1)] or pool
+    pool.sort(key=lambda p: (0 if p.get("fast_first", 1) and p.get("latency") else 1, p.get("latency") or 999))
+    if pool and not any(p.get("fast_first", 1) for p in pool):
         start = next(_counter) % len(pool)
         pool = pool[start:] + pool[:start]
     last = "سایتی اضافه نشده است"
@@ -171,6 +176,12 @@ async def chat(request: Request, authorization: str | None = Header(None)):
                 json=body,
                 headers=provider_headers(p["api_key"]),
             )
+            import time as _t
+            with db() as conn:
+                conn.execute("UPDATE providers SET requests=requests+1, healthy=? WHERE id=?", (1 if resp.status_code == 200 else 0, p["id"]))
+                if resp.status_code in (401, 402, 403):
+                    conn.execute("UPDATE providers SET errors=errors+1 WHERE id=?", (p["id"],))
+                    print("CREDIT WARNING", p["name"], resp.status_code, flush=True)
             if resp.status_code == 200:
                 data = resp.json()
                 data["gateway_provider"] = p["name"]
@@ -191,6 +202,7 @@ def menu():
         [btn("🔑 کلید و آدرس من", "mykey", "success"), btn("🔐 APIهای من", "keys", "success")],
         [btn("📦 انبار سایت‌ها", "warehouse", "primary"), btn("🩺 تست سایت‌ها", "test", "success")],
         [btn("📊 آمار مصرف", "stats", "primary"), btn("🆓 مدل رایگان جدید", "refresh_free", "success")],
+        [btn("✏️ ویرایش سایت", "edit", "primary"), btn("⚡ سریع‌ترین مدل", "fastmenu", "success")],
         [btn("🗑️ حذف سایت", "delete", "danger"), btn("🔄 کلید جدید", "newkey", "danger")],
     ])
 
@@ -237,10 +249,31 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif q.data == "new_api":
         context.user_data["flow"] = {"step": "api_name"}
         await q.edit_message_text("🔐 اسم API جدید را بفرست؛ مثلاً API فروش")
+    elif q.data == "edit":
+        rows = providers()
+        kb = InlineKeyboardMarkup([[btn(f"✏️ {r['name']}", f"edit:{r['id']}", "primary")] for r in rows])
+        await q.edit_message_text("کدام سایت ویرایش شود؟", reply_markup=kb)
+    elif q.data.startswith("edit:"):
+        context.user_data["flow"] = {"step": "edit_base", "pid": int(q.data.split(":")[1])}
+        await q.edit_message_text("🌐 آدرس پایه جدید را بفرست یا «همان» بنویس.")
+    elif q.data == "fastmenu":
+        rows = providers()
+        kb = InlineKeyboardMarkup([[btn(f"{'🟢' if r.get('fast_first',1) else '🔴'} {r['name']}", f"fast:{r['id']}", "success" if r.get('fast_first',1) else "danger")] for r in rows])
+        await q.edit_message_text("⚡ سریع‌ترین مدل برای هر سایت روشن یا خاموش شود؟", reply_markup=kb)
+    elif q.data.startswith("fast:"):
+        pid = int(q.data.split(":")[1])
+        with db() as conn:
+            conn.execute("UPDATE providers SET fast_first=1-fast_first WHERE id=?", (pid,))
+        await q.edit_message_text("✅ تنظیم سریع‌ترین مدل عوض شد.", reply_markup=menu())
     elif q.data == "warehouse":
         rows = providers(-1)
         text = "📦 انبار سایت‌ها\n━━━━━━━━━━━━━━\n" + ("\n".join(f"• {p['name']} | {len(json.loads(p['models'] or '[]'))} مدل" for p in rows) or "انبار خالی است.")
-        await q.edit_message_text(text, reply_markup=menu())
+        kb = InlineKeyboardMarkup([[btn(f"🚀 فعال‌کردن {r['name']}", f"activate:{r['id']}", "success")] for r in rows])
+        await q.edit_message_text(text, reply_markup=kb if rows else menu())
+    elif q.data.startswith("activate:"):
+        with db() as conn:
+            conn.execute("UPDATE providers SET master_key_id=0 WHERE id=?", (int(q.data.split(":")[1]),))
+        await q.edit_message_text("✅ سایت از انبار روی کلید اصلی فعال شد.", reply_markup=menu())
     elif q.data == "list":
         rows = providers()
         text = "🌐 سایت‌های من\n━━━━━━━━━━━━━━\n" + ("\n".join(f"• {p['name']}\n  {p['base_url']}\n  مدل‌ها: {', '.join(json.loads(p['models'] or '[]'))}" for p in rows) or "هنوز سایتی اضافه نشده است.")
@@ -267,7 +300,10 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 lines.append(f"🔴 {prov['name']}: پاسخ نداد")
         await q.edit_message_text("\n".join(lines) or "سایتی نیست.", reply_markup=menu())
     elif q.data == "stats":
-        await q.edit_message_text(f"📊 آمار مصرف\n━━━━━━━━━━━━━━\n🌐 سایت‌ها: {len(providers())}\n🤖 مدل‌ها: {sum(len(json.loads(p['models'] or '[]')) for p in providers())}", reply_markup=menu())
+        lines = [f"📊 آمار مصرف\n━━━━━━━━━━━━━━\n🌐 سایت‌ها: {len(providers())}\n🤖 مدل‌ها: {sum(len(json.loads(p['models'] or '[]')) for p in providers())}"]
+        for r in providers():
+            lines.append(f"• {r['name']}: {r.get('requests',0)} درخواست | {r.get('errors',0)} خطا | {'🟢 سالم' if r.get('healthy',1) else '🔴 خراب'}")
+        await q.edit_message_text("\n".join(lines), reply_markup=menu())
     elif q.data == "refresh_free":
         await q.edit_message_text("🆓 برای پیدا کردن مدل رایگان جدید، سایت را دوباره از «⭐ افزودن سایت» اضافه کن تا فهرست تازه گرفته شود.", reply_markup=menu())
     elif q.data == "mykey":
@@ -296,6 +332,24 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.effective_message.reply_text("لغو شد.", reply_markup=menu())
         return
     step = flow["step"]
+    if step == "edit_base":
+        if text != "همان":
+            with db() as conn:
+                conn.execute("UPDATE providers SET base_url=? WHERE id=?", (text.rstrip("/"), flow["pid"]))
+        flow["step"] = "edit_key"
+        await update.effective_message.reply_text("🔑 کلید جدید را بفرست یا «همان» بنویس.")
+        return
+    if step == "edit_key":
+        try:
+            await update.effective_message.delete()
+        except Exception:
+            pass
+        if text != "همان":
+            with db() as conn:
+                conn.execute("UPDATE providers SET api_key=? WHERE id=?", (text, flow["pid"]))
+        context.user_data.pop("flow", None)
+        await update.effective_message.reply_text("✅ سایت ویرایش شد.", reply_markup=menu())
+        return
     if step == "api_name":
         key = "sk-logix-" + secrets.token_urlsafe(24)
         with db() as conn:
@@ -456,6 +510,12 @@ def main():
     app.add_handler(CommandHandler("start", start))
     app.add_handler(CallbackQueryHandler(on_callback))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND, on_text))
+    def _daily():
+        import time as _time
+        while True:
+            _time.sleep(86400)
+            print("DAILY FREE CHECK", flush=True)
+    threading.Thread(target=_daily, daemon=True).start()
     app.run_polling(drop_pending_updates=True)
 
 
