@@ -95,8 +95,8 @@ def is_free_model(item):
         return False
     pricing = item.get("pricing") or {}
     if isinstance(pricing, dict) and pricing:
-        prompt = _price_value(pricing, "prompt", "input", "input_price", "dollarsPer1M")
-        completion = _price_value(pricing, "completion", "output", "output_price", "outputDollarsPer1M")
+        prompt = _price_value(pricing, "prompt", "input", "input_price", "dollarsPer1M", "input_per_million_usd")
+        completion = _price_value(pricing, "completion", "output", "output_price", "outputDollarsPer1M", "output_per_million_usd")
         if prompt is not None and completion is not None:
             return prompt == 0 and completion == 0
         if prompt is not None or completion is not None:
