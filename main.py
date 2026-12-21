@@ -317,7 +317,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             return
         flow["step"] = "models"
         await update.effective_message.reply_text(
-            "🤖 مدل رایگانی پیدا نشد\n━━━━━━━━━━━━━━\n"
+            "🤖 مدل رایگانی پیدا نشد | نسخه ۲۱-۹\n━━━━━━━━━━━━━━\n"
             + f"🌐 آدرس بررسی‌شده: {flow['base_url']}/models\n"
             + (f"⚠️ علت: {diag}\n" if diag else "")
             + "اسم مدل‌ها را با کاما بفرست یا «لغو» بنویس.\n"
@@ -338,7 +338,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 def main():
-    print("🌐 مرکز مدل‌ها روشن شد | سایت:", PUBLIC_BASE_URL, "| پورت:", SERVER_PORT, flush=True)
+    print("🌐 مرکز مدل‌ها روشن شد | نسخه ۲۱-۹ | | سایت:", PUBLIC_BASE_URL, "| پورت:", SERVER_PORT, flush=True)
     init_db()
     threading.Thread(
         target=lambda: uvicorn.run(api, host="0.0.0.0", port=SERVER_PORT, log_level="warning"),
