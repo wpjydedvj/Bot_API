@@ -498,13 +498,13 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             free_models = []
         if flow.get("mode") == "manual" and flow.get("all_ids"):
             flow["step"] = "pick"
-            lines = [f"{i+1}️⃣ 🤖 {m}" for i, m in enumerate(flow["all_ids"][:80])]
+            lines = [f"{i+1} _ {m}" for i, m in enumerate(flow["all_ids"][:80])]
             await update.effective_message.reply_text("✏️ شماره مدل‌هایی که می‌خواهی را با فاصله بفرست؛ مثلاً 1 3 5\n━━━━━━━━━━━━━━\n" + "\n".join(lines))
             return
         if free_models and flow.get("mode") == "free":
             flow["step"] = "pick"
             flow["all_ids"] = free_models
-            lines = [f"{i+1}️⃣ 🆓 {m}" for i, m in enumerate(free_models)]
+            lines = [f"{i+1} _ {m}" for i, m in enumerate(free_models)]
             await update.effective_message.reply_text(f"🆓 مدل‌های رایگان پیدا شد\n━━━━━━━━━━━━━━\n📊 تعداد: {len(free_models)} مدل\n━━━━━━━━━━━━━━\n" + "\n".join(lines) + "\n\nهمه را می‌خواهی؟ «0» بفرست. تکی می‌خواهی؟ شماره‌ها را بفرست؛ مثلاً 1 3")
             return
         if free_models:
