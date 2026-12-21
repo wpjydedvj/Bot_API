@@ -306,7 +306,7 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif q.data == "list":
         rows = providers()
         text = "🌐 سایت‌های من\n━━━━━━━━━━━━━━\n" + ("\n".join(f"• {p['name']}\n  {p['base_url']}\n  مدل‌ها: {', '.join(json.loads(p['models'] or '[]'))}" for p in rows) or "هنوز سایتی اضافه نشده است.")
-        await q.edit_message_text(text, reply_markup=menu())
+        await q.edit_message_text(text[:3900], reply_markup=menu())
     elif q.data == "delete":
         rows = providers()
         if not rows:
@@ -345,7 +345,7 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if mrows:
             lines.append("━━━━━━━━━━━━━━\n🤖 مدل‌ها:")
             lines += [f"• {r['model']}: {r['requests']} درخواست | {r['errors']} خطا" for r in mrows]
-        await q.edit_message_text("\n".join(lines), reply_markup=menu())
+        await q.edit_message_text("\n".join(lines)[:3900], reply_markup=menu())
     elif q.data == "refresh_free":
         await q.edit_message_text("🔍 دارم مدل رایگان جدید همه سایت‌ها را چک می‌کنم…")
         found = check_new_free_models()
