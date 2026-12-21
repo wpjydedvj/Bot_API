@@ -389,6 +389,12 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             lines = [f"{i+1}. {m}" for i, m in enumerate(flow["all_ids"][:80])]
             await update.effective_message.reply_text("✏️ شماره مدل‌هایی که می‌خواهی را با فاصله بفرست؛ مثلاً 1 3 5\n━━━━━━━━━━━━━━\n" + "\n".join(lines))
             return
+        if free_models and flow.get("mode") == "free":
+            flow["step"] = "pick"
+            flow["all_ids"] = free_models
+            lines = [f"{i+1}. {m}" for i, m in enumerate(free_models)]
+            await update.effective_message.reply_text("🆓 مدل‌های رایگان پیدا شد\n━━━━━━━━━━━━━━\n" + "\n".join(lines) + "\n\nهمه را اضافه کنم؟ بنویس «همه» یا شماره مدل‌ها را بفرست؛ مثلاً 1 3")
+            return
         if free_models:
             with db() as conn:
                 conn.execute(
@@ -410,8 +416,11 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             + "⚠️ اگر آدرس بالا اشتباه است، لغو کن و آدرس درست سایت را دوباره بده."
         )
     elif step == "pick":
-        nums = [int(n) for n in text.replace(",", " ").split() if n.isdigit()]
-        models = [flow["all_ids"][n-1] for n in nums if 1 <= n <= len(flow.get("all_ids", []))]
+        if text in ("همه", "همرو", "all"):
+            models = flow.get("all_ids", [])
+        else:
+            nums = [int(n) for n in text.replace(",", " ").split() if n.isdigit()]
+            models = [flow["all_ids"][n-1] for n in nums if 1 <= n <= len(flow.get("all_ids", []))]
         with db() as conn:
             conn.execute("INSERT INTO providers(name, base_url, api_key, models, master_key_id) VALUES(?,?,?,?,?)", (flow["name"], flow["base_url"], flow["api_key"], json.dumps(models), flow.get("master_key_id", 0)))
         context.user_data.pop("flow", None)
