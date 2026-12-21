@@ -45,6 +45,10 @@ def init_db():
     with db() as conn:
         conn.execute("CREATE TABLE IF NOT EXISTS providers(id INTEGER PRIMARY KEY, name TEXT, base_url TEXT, api_key TEXT, models TEXT)")
         conn.execute("CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT)")
+        conn.execute("CREATE TABLE IF NOT EXISTS master_keys(id INTEGER PRIMARY KEY, name TEXT, key TEXT)")
+        cols = [r[1] for r in conn.execute("PRAGMA table_info(providers)")]
+        if "master_key_id" not in cols:
+            conn.execute("ALTER TABLE providers ADD COLUMN master_key_id INTEGER DEFAULT 0")
         row = conn.execute("SELECT value FROM settings WHERE key='master_key'").fetchone()
         if not row:
             conn.execute("INSERT INTO settings VALUES('master_key', ?)", ("sk-logix-" + secrets.token_urlsafe(24),))
@@ -55,9 +59,17 @@ def master_key():
         return conn.execute("SELECT value FROM settings WHERE key='master_key'").fetchone()[0]
 
 
-def providers():
+def providers(master_key_id=None):
     with db() as conn:
-        return [dict(r) for r in conn.execute("SELECT * FROM providers ORDER BY id")]
+        if master_key_id is None:
+            return [dict(r) for r in conn.execute("SELECT * FROM providers ORDER BY id")]
+        return [dict(r) for r in conn.execute("SELECT * FROM providers WHERE master_key_id=? ORDER BY id", (master_key_id,))]
+
+
+def master_keys():
+    with db() as conn:
+        rows = [dict(r) for r in conn.execute("SELECT * FROM master_keys ORDER BY id")]
+    return [{"id": 0, "name": "کلید اصلی", "key": master_key()}] + rows
 
 
 def _price_value(pricing, *keys):
@@ -104,15 +116,18 @@ def is_free_model(item):
 
 
 def check_key(authorization):
-    if not authorization or authorization.removeprefix("Bearer ").strip() != master_key():
-        raise HTTPException(401, "کلید API اشتباه است")
+    token = authorization.removeprefix("Bearer ").strip() if authorization else ""
+    for item in master_keys():
+        if token == item["key"]:
+            return item["id"]
+    raise HTTPException(401, "کلید API اشتباه است")
 
 
 @api.get("/v1/models")
 async def models(authorization: str | None = Header(None)):
-    check_key(authorization)
+    key_id = check_key(authorization)
     data = []
-    for p in providers():
+    for p in providers(key_id):
         for m in json.loads(p["models"] or "[]"):
             data.append({"id": m, "object": "model", "owned_by": p["name"]})
     return {"object": "list", "data": data}
@@ -120,10 +135,10 @@ async def models(authorization: str | None = Header(None)):
 
 @api.post("/v1/chat/completions")
 async def chat(request: Request, authorization: str | None = Header(None)):
-    check_key(authorization)
+    key_id = check_key(authorization)
     body = await request.json()
     model = body.get("model", "")
-    pool = [p for p in providers() if model in json.loads(p["models"] or "[]")] or providers()
+    pool = [p for p in providers(key_id) if model in json.loads(p["models"] or "[]")] or providers(key_id)
     if pool:
         start = next(_counter) % len(pool)
         pool = pool[start:] + pool[:start]
@@ -155,6 +170,7 @@ def menu():
         [btn("🔑 کلید و آدرس من", "mykey", "success")],
         [btn("🩺 تست سایت‌ها", "test", "success"), btn("📊 آمار مصرف", "stats", "primary")],
         [btn("🆓 مدل رایگان جدید", "refresh_free", "success"), btn("🗑️ حذف سایت", "delete", "danger")],
+        [btn("🔐 APIهای من", "keys", "success"), btn("📦 انبار سایت‌ها", "warehouse", "primary")],
         [btn("🔄 کلید جدید", "newkey", "danger")],
     ])
 
@@ -172,8 +188,23 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     q = update.callback_query
     await q.answer()
     if q.data == "add":
-        context.user_data["flow"] = {"step": "base"}
+        kb = [[btn(f"🔐 {k['name']}", f"addto:{k['id']}", "success")] for k in master_keys()]
+        kb.append([btn("📦 بگذار در انبار", "addto:-1", "primary")])
+        await q.edit_message_text("سایت روی کدام API برود یا در انبار بماند؟", reply_markup=InlineKeyboardMarkup(kb))
+    elif q.data.startswith("addto:"):
+        context.user_data["flow"] = {"step": "base", "master_key_id": int(q.data.split(":")[1])}
         await q.edit_message_text("🌐 آدرس پایه سایت را بفرست؛ مثلاً https://api.example.com/v1")
+    elif q.data == "keys":
+        kb = [[btn("⭐ ساخت API جدید", "new_api", "success")]]
+        text = "🔐 APIهای من\n━━━━━━━━━━━━━━\n" + "\n".join(f"• {k['name']}\n`{k['key']}`" for k in master_keys())
+        await q.edit_message_text(text, parse_mode="Markdown", reply_markup=InlineKeyboardMarkup(kb))
+    elif q.data == "new_api":
+        context.user_data["flow"] = {"step": "api_name"}
+        await q.edit_message_text("🔐 اسم API جدید را بفرست؛ مثلاً API فروش")
+    elif q.data == "warehouse":
+        rows = providers(-1)
+        text = "📦 انبار سایت‌ها\n━━━━━━━━━━━━━━\n" + ("\n".join(f"• {p['name']} | {len(json.loads(p['models'] or '[]'))} مدل" for p in rows) or "انبار خالی است.")
+        await q.edit_message_text(text, reply_markup=menu())
     elif q.data == "list":
         rows = providers()
         text = "🌐 سایت‌های من\n━━━━━━━━━━━━━━\n" + ("\n".join(f"• {p['name']}\n  {p['base_url']}\n  مدل‌ها: {', '.join(json.loads(p['models'] or '[]'))}" for p in rows) or "هنوز سایتی اضافه نشده است.")
@@ -229,6 +260,13 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await update.effective_message.reply_text("لغو شد.", reply_markup=menu())
         return
     step = flow["step"]
+    if step == "api_name":
+        key = "sk-logix-" + secrets.token_urlsafe(24)
+        with db() as conn:
+            conn.execute("INSERT INTO master_keys(name, key) VALUES(?,?)", (text, key))
+        context.user_data.pop("flow", None)
+        await update.effective_message.reply_text(f"✅ API جدید ساخته شد\n━━━━━━━━━━━━━━\n🔐 {text}\n`{key}`\n\n🌐 آدرس پایه:\n`{PUBLIC_BASE_URL.rstrip('/')}/v1`", parse_mode="Markdown", reply_markup=menu())
+        return
     if step == "base":
         from urllib.parse import urlparse
         flow["name"] = urlparse(text if "://" in text else "https://" + text).hostname or "سایت"
@@ -312,8 +350,8 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if free_models:
             with db() as conn:
                 conn.execute(
-                    "INSERT INTO providers(name, base_url, api_key, models) VALUES(?,?,?,?)",
-                    (flow["name"], flow["base_url"], text, json.dumps(free_models)),
+                    "INSERT INTO providers(name, base_url, api_key, models, master_key_id) VALUES(?,?,?,?,?)",
+                    (flow["name"], flow["base_url"], text, json.dumps(free_models), flow.get("master_key_id", 0)),
                 )
             context.user_data.pop("flow", None)
             await update.effective_message.reply_text(
@@ -333,8 +371,8 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
         models = [m.strip() for m in text.replace("،", ",").split(",") if m.strip()]
         with db() as conn:
             conn.execute(
-                "INSERT INTO providers(name, base_url, api_key, models) VALUES(?,?,?,?)",
-                (flow["name"], flow["base_url"], flow["api_key"], json.dumps(models)),
+                "INSERT INTO providers(name, base_url, api_key, models, master_key_id) VALUES(?,?,?,?,?)",
+                (flow["name"], flow["base_url"], flow["api_key"], json.dumps(models), flow.get("master_key_id", 0)),
             )
         context.user_data.pop("flow", None)
         await update.effective_message.reply_text(
