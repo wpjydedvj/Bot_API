@@ -228,8 +228,7 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         kb = InlineKeyboardMarkup([
             [btn("🆓 فقط مدل‌های رایگان", "mode:free", "success")],
             [btn("🌐 همه مدل‌ها", "mode:all", "primary")],
-            [btn("✏️ خودم انتخاب می‌کنم", "mode:manual", "primary")],
-        ])
+                    ])
         await q.edit_message_text("کدام مدل‌های سایت اضافه شوند؟", reply_markup=kb)
     elif q.data.startswith("mode:"):
         flow = context.user_data.setdefault("flow", {})
@@ -453,7 +452,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             flow["step"] = "pick"
             flow["all_ids"] = free_models
             lines = [f"{i+1}️⃣ 🆓 {m}" for i, m in enumerate(free_models)]
-            await update.effective_message.reply_text(f"🆓 مدل‌های رایگان پیدا شد\n━━━━━━━━━━━━━━\n📊 تعداد: {len(free_models)} مدل\n━━━━━━━━━━━━━━\n" + "\n".join(lines) + "\n\nهمه را اضافه کنم؟ بنویس «همه» یا شماره مدل‌ها را بفرست؛ مثلاً 1 3")
+            await update.effective_message.reply_text(f"🆓 مدل‌های رایگان پیدا شد\n━━━━━━━━━━━━━━\n📊 تعداد: {len(free_models)} مدل\n━━━━━━━━━━━━━━\n" + "\n".join(lines) + "\n\nهمه را می‌خواهی؟ «0» بفرست. تکی می‌خواهی؟ شماره‌ها را بفرست؛ مثلاً 1 3")
             return
         if free_models:
             with db() as conn:
@@ -476,7 +475,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             + "⚠️ اگر آدرس بالا اشتباه است، لغو کن و آدرس درست سایت را دوباره بده."
         )
     elif step == "pick":
-        if text in ("همه", "همرو", "all"):
+        if text in ("همه", "همرو", "all", "0"):
             models = flow.get("all_ids", [])
         else:
             nums = [int(n) for n in text.replace(",", " ").split() if n.isdigit()]
