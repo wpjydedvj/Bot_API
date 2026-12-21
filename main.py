@@ -265,7 +265,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 candidates = [str(item.get("id")) for item in items if isinstance(item, dict) and is_free_model(item)]
                 if not candidates and "inferbase.ai" in flow["base_url"]:
                     # Inferbase پلن رایگان دارد ولی مدل‌ها برچسب free ندارند؛ مدل‌های چت معروف تست می‌شوند
-                    wanted = ["auto", "deepseek-v4-flash", "deepseek-r1-0528", "qwen3-32b", "llama-3-3-70b-instruct", "gpt-oss-120b"]
+                    wanted = ["auto", "deepseek-v4-flash", "qwen3-coder-480b-a35b-instruct", "qwen3-vl-30b-a3b-instruct", "meta-llama-3-1-8b-instruct", "meta-llama-3-3-70b-instruct", "zai-glm-4-7", "google-gemma-3-12b-it", "minimax-m3", "qwen3-8-flash", "zai-glm-4-5-air", "meta-llama-4-scout-17b-16e-instruct", "openai-gpt-oss-120b", "deepseek-r1-0528"]
                     ids = [str(i.get("id")) for i in items if isinstance(i, dict)]
                     candidates = [w for w in wanted if w in ids] or ids[:5]
                 # apinex: فهرست عمومی مدل‌ها بدون کلید در دسترس است و مدل رایگان free/ دارد
