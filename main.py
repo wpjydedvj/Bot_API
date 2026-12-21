@@ -515,7 +515,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             lines = [f"{i+1} _ {m}" for i, m in enumerate(flow["all_ids"][:80])]
             await update.effective_message.reply_text("✏️ شماره مدل‌هایی که می‌خواهی را با فاصله بفرست؛ مثلاً 1 3 5\n━━━━━━━━━━━━━━\n" + "\n".join(lines))
             return
-        if free_models and flow.get("mode") == "free":
+        if False and free_models:
             flow["step"] = "pick"
             flow["all_ids"] = free_models
             lines = [f"{i+1} _ {m}" for i, m in enumerate(free_models)]
@@ -533,14 +533,14 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
                 reply_markup=menu(),
             )
             return
-        if flow.get("mode") == "free" and flow.get("items"):
+        if flow.get("items"):
             flow["step"] = "pick"
             flow["all_ids"] = [str(i.get("id")) for i in flow["items"] if isinstance(i, dict)]
             groups = {}
             for idx, item in enumerate(flow["items"], 1):
                 brand = str(item.get("owned_by") or item.get("provider") or str(item.get("id","")).split("/")[0].split("-")[0] or "دیگر")
                 groups.setdefault(brand, []).append(f"{idx} _ {item.get('id')}")
-            text_out = "⚠️ ربات مدل رایگان را دقیق تشخیص نداد\n━━━━━━━━━━━━━━\nاز سایت چک کن و شماره مدل‌ها را بفرست؛ مثلاً 1 3 5\n"
+            text_out = "📋 فهرست مدل‌های سایت\n━━━━━━━━━━━━━━\nاز سایت چک کن و شماره مدل‌ها را بفرست؛ مثلاً 1 3 5\n"
             for brand, lines in groups.items():
                 text_out += f"\n🏢 {brand}\n" + "\n".join(lines) + "\n"
             for i in range(0, len(text_out), 3500):
