@@ -609,9 +609,9 @@ def start_tunnel():
     global PUBLIC_BASE_URL
     try:
         import re, subprocess
-        proc = subprocess.Popen(["ssh", "-o", "StrictHostKeyChecking=no", "-o", "ServerAliveInterval=30", "-R", f"80:localhost:{SERVER_PORT}", "serveo.net"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        proc = subprocess.Popen(["ssh", "-o", "StrictHostKeyChecking=no", "-o", "ServerAliveInterval=30", "-R", f"80:localhost:{SERVER_PORT}", "nokey@localhost.run"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         for line in proc.stdout:
-            m = re.search(r"https://[a-z0-9-]+\.serveousercontent\.com", line)
+            m = re.search(r"https://[a-z0-9-]+\.lhr\.life", line)
             if m:
                 PUBLIC_BASE_URL = m.group(0)
                 print("TUNNEL", PUBLIC_BASE_URL, flush=True)
