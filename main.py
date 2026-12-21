@@ -521,7 +521,7 @@ async def on_text(update: Update, context: ContextTypes.DEFAULT_TYPE):
             lines = [f"{i+1} _ {m}" for i, m in enumerate(free_models)]
             await update.effective_message.reply_text(f"🆓 مدل‌های رایگان پیدا شد\n━━━━━━━━━━━━━━\n📊 تعداد: {len(free_models)} مدل\n━━━━━━━━━━━━━━\n" + "\n".join(lines) + "\n\nهمه را می‌خواهی؟ «0» بفرست. تکی می‌خواهی؟ شماره‌ها را بفرست؛ مثلاً 1 3")
             return
-        if free_models:
+        if free_models and not flow.get("items"):
             with db() as conn:
                 conn.execute(
                     "INSERT INTO providers(name, base_url, api_key, models, master_key_id) VALUES(?,?,?,?,?)",
