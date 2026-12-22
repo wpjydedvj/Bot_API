@@ -16,9 +16,9 @@ from config import ADMIN_ID, BOT_TOKEN
 try:
     from config import PUBLIC_BASE_URL
 except ImportError:
-    PUBLIC_BASE_URL = "http://78.154.103.6:17498"
+    PUBLIC_BASE_URL = "https://logix-gateway.wispbyte.app"
 if True:
-    PUBLIC_BASE_URL = "http://78.154.103.6:17498"
+    PUBLIC_BASE_URL = "https://logix-gateway.wispbyte.app"
 try:
     from config import SERVER_PORT
 except ImportError:
@@ -232,13 +232,24 @@ def menu():
     ])
 
 
+def back_kb():
+    return InlineKeyboardMarkup([[btn("🔙 بازگشت", "back", "danger")]])
+
+
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if update.effective_user.id != ADMIN_ID:
         return
-    await update.effective_message.reply_text(
-        "🔀 مرکز مدل‌ها\n━━━━━━━━━━━━━━\nهمه API سایت‌ها را اینجا بده؛ یک آدرس پایه و یک کلید API ترکیبی تحویل بگیر.",
+    old_id = context.user_data.get("menu_id")
+    if old_id:
+        try:
+            await context.bot.delete_message(update.effective_chat.id, old_id)
+        except Exception:
+            pass
+    msg = await update.effective_message.reply_text(
+        "✨🔀 مرکز مدل‌ها 🔀✨\n━━━━━━━━━━━━━━━━━━\n\n👋 سلام داش، خوش آمدی!\n\n🌐 همه API سایت‌ها را اینجا بده\n🔑 یک آدرس پایه و یک کلید ترکیبی تحویل بگیر\n🤖 مدل‌ها را خودت با شماره انتخاب کن\n📦 سایت‌ها را در انبار نگه دار یا روی API دلخواه فعال کن\n\n━━━━━━━━━━━━━━━━━━\n🚀 از منوی زیر شروع کن:",
         reply_markup=menu(),
     )
+    context.user_data["menu_id"] = msg.message_id
 
 
 async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -250,11 +261,11 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text("سایت روی کدام API برود یا در انبار بماند؟", reply_markup=InlineKeyboardMarkup(kb + [[btn("🔙 برگشت", "back", "danger")]]))
     elif q.data.startswith("addto:"):
         context.user_data["flow"] = {"step": "base", "master_key_id": int(q.data.split(":")[1])}
-        await q.edit_message_text("🌐 آدرس پایه سایت را بفرست؛ مثلاً https://api.example.com/v1")
+        await q.edit_message_text("🌐 آدرس پایه سایت را بفرست؛ مثلاً https://api.example.com/v1", reply_markup=back_kb())
     elif q.data.startswith("mode:"):
         flow = context.user_data.setdefault("flow", {})
         flow.update(step="base", mode=q.data.split(":")[1])
-        await q.edit_message_text("🌐 آدرس پایه سایت را بفرست؛ مثلاً https://api.example.com/v1")
+        await q.edit_message_text("🌐 آدرس پایه سایت را بفرست؛ مثلاً https://api.example.com/v1", reply_markup=back_kb())
     elif q.data == "keys":
         kb = [[btn("⭐ ساخت API جدید", "new_api", "success")]]
         kb += [[btn(f"🗑️ حذف {k['name']}", f"delkey:{k['id']}", "danger")] for k in master_keys() if k["id"] != 0]
@@ -268,14 +279,14 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await q.edit_message_text("✅ API حذف شد و سایت‌هایش به انبار رفتند.", reply_markup=menu())
     elif q.data == "new_api":
         context.user_data["flow"] = {"step": "api_name"}
-        await q.edit_message_text("🔐 اسم API جدید را بفرست؛ مثلاً API فروش")
+        await q.edit_message_text("🔐 اسم API جدید را بفرست؛ مثلاً API فروش", reply_markup=back_kb())
     elif q.data == "edit":
         rows = providers()
-        kb = InlineKeyboardMarkup([[btn(f"✏️ {r['name']}", f"edit:{r['id']}", "primary")] for r in rows])
+        kb = InlineKeyboardMarkup([[btn(f"✏️ {r['name']}", f"edit:{r['id']}", "primary")] for r in rows] + [[btn("🔙 بازگشت", "back", "danger")]])
         await q.edit_message_text("کدام سایت ویرایش شود؟", reply_markup=kb)
     elif q.data.startswith("edit:"):
         context.user_data["flow"] = {"step": "edit_base", "pid": int(q.data.split(":")[1])}
-        await q.edit_message_text("🌐 آدرس پایه جدید را بفرست یا «همان» بنویس.")
+        await q.edit_message_text("🌐 آدرس پایه جدید را بفرست یا «همان» بنویس.", reply_markup=back_kb())
     elif q.data == "fastmenu":
         rows = providers()
         kb = InlineKeyboardMarkup([[btn(f"{'🟢' if r.get('fast_first',1) else '🔴'} {r['name']}", f"fast:{r['id']}", "success" if r.get('fast_first',1) else "danger")] for r in rows])
@@ -288,11 +299,11 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif q.data == "warehouse":
         rows = providers(-1)
         text = "📦 انبار سایت‌ها\n━━━━━━━━━━━━━━\n" + ("\n".join(f"• {p['name']} | {len(json.loads(p['models'] or '[]'))} مدل" for p in rows) or "انبار خالی است.")
-        kb = InlineKeyboardMarkup([[btn(f"🚀 فعال‌کردن {r['name']}", f"activate:{r['id']}", "success")] for r in rows])
+        kb = InlineKeyboardMarkup([[btn(f"🚀 فعال‌کردن {r['name']}", f"activate:{r['id']}", "success")] for r in rows] + [[btn("🔙 بازگشت", "back", "danger")]])
         await q.edit_message_text(text, reply_markup=kb if rows else menu())
     elif q.data.startswith("activate:"):
         pid = q.data.split(":")[1]
-        kb = InlineKeyboardMarkup([[btn(f"🔐 {k['name']}", f"activate_to:{pid}:{k['id']}", "success")] for k in master_keys()])
+        kb = InlineKeyboardMarkup([[btn(f"🔐 {k['name']}", f"activate_to:{pid}:{k['id']}", "success")] for k in master_keys()] + [[btn("🔙 بازگشت", "back", "danger")]])
         await q.edit_message_text("📦 سایت انباری روی کدام API فعال شود؟", reply_markup=kb)
     elif q.data.startswith("activate_to:"):
         _, pid, kid = q.data.split(":")
@@ -308,7 +319,7 @@ async def on_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if not rows:
             await q.edit_message_text("سایتی برای حذف نیست.", reply_markup=menu())
         else:
-            kb = InlineKeyboardMarkup([[btn(f"🗑️ {r['name']}", f"del:{r['id']}", "danger")] for r in rows])
+            kb = InlineKeyboardMarkup([[btn(f"🗑️ {r['name']}", f"del:{r['id']}", "danger")] for r in rows] + [[btn("🔙 بازگشت", "back", "danger")]])
             await q.edit_message_text("کدام سایت حذف شود؟", reply_markup=kb)
     elif q.data.startswith("del:"):
         with db() as conn:
